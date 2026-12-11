@@ -44,10 +44,10 @@
   .tagline b{color:var(--ink);}
   /* ---- progress: ticket stubs ---- */
   .progress{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:20px 0 24px;}
-  .progress span{white-space:nowrap; padding:7px 14px; border:1.5px dashed #9B968A; border-radius:3px;
+  .progress button{cursor:pointer; font-family:inherit; white-space:nowrap; padding:7px 14px; border:1.5px dashed #9B968A; border-radius:3px;
     color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; background:var(--paper2);}
-  .progress span.on{background:var(--ink); border:1.5px solid var(--ink); color:#fff;}
-  .progress span.done{border:1.5px solid var(--ink); color:var(--ink); background:#EFE9DA;
+  .progress button.on{background:var(--ink); border:1.5px solid var(--ink); color:#fff;}
+  .progress button.done{border:1.5px solid var(--ink); color:var(--ink); background:#EFE9DA;
     text-decoration-color:var(--red); text-decoration-thickness:2px;}
   .stage{display:grid; grid-template-columns:330px 1fr; gap:30px; align-items:start;}
   @media(max-width:780px){.stage{grid-template-columns:1fr; gap:26px;}}
@@ -284,7 +284,7 @@ function renderProgress(){
   const labels = ["1 · Threshold","2 · Stacking","3 · Transfer","Misconception map"];
   $("progress").innerHTML = labels.map((l,i)=>{
     const cls = i < idx ? "done" : (i === idx ? "on" : "");
-    return `<span class="${cls}">${l}</span>`;
+    return `<button type="button" class="${cls}" onclick="goTab(${i})" title="Jump to ${l}">${l}</button>`;
   }).join("");
 }
 
@@ -388,9 +388,9 @@ function renderFinal(){
   renderProgress();
   const spottedAll = [...new Set(results.flatMap(r=>r.spotted))];
   const tested = ["percent","threshold","stacking","base"];
-  const transfer = results[2];
+  const transfer = results[2] || {amountOk:false, reasonOk:false};
   $("receipt").innerHTML = `<h2>Receipt School</h2><div class="store">SESSION SUMMARY · NO SCORE ATTACHED</div>
-    ${results.map((r,i)=>`<div class="rrow"><span>Receipt ${i+1}</span><span class="dots"></span><span>${r.amountOk&&r.reasonOk?"decoded ✓":(r.amountOk?"right ¥, wrong why":"autopsied")}</span></div>`).join("")}
+    ${[0,1,2].map(i=>{const r=results[i]||{amountOk:false,reasonOk:false}; return `<div class="rrow"><span>Receipt ${i+1}</span><span class="dots"></span><span>${r.amountOk&&r.reasonOk?"decoded ✓":(r.amountOk?"right ¥, wrong why":"autopsied")}</span></div>`;}).join("")}
     <div class="rrow total"><span>TRANSFER CHECK</span><span>${transfer.amountOk&&transfer.reasonOk?"passed ✓":"see map"}</span></div>
     <div class="rules"><b>BY DESIGN</b> — No points for speed. No ranking against classmates. Progress = misconceptions retired + transfer checks passed.</div>
     <div class="stamp show">Beyond the<br>right answer</div>`;
@@ -408,6 +408,11 @@ function renderFinal(){
     <button class="btn ghost" onclick="restart()">Run it again</button>`;
 }
 
+function goTab(i){
+  if(i < QUESTIONS.length){ idx=i; selAmount=null; selReason=null; revealed=false; renderQuestion(); }
+  else { idx=QUESTIONS.length; renderFinal(); }
+  window.scrollTo({top:document.getElementById('progress').offsetTop-20, behavior:'smooth'});
+}
 function restart(){
   idx = 0; selAmount = null; selReason = null; revealed = false; results.length = 0;
   renderQuestion();

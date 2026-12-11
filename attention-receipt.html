@@ -30,9 +30,9 @@
   .tagline b{color:var(--ink);}
   .progress{display:flex; flex-wrap:wrap; gap:4px; margin:24px 0 16px; background:var(--card2);
     border:1px solid var(--line); border-radius:999px; padding:5px; width:fit-content; max-width:100%;}
-  .progress span{white-space:nowrap; padding:7px 16px; border-radius:999px; color:var(--muted); font-size:13.5px; font-weight:500;}
-  .progress span.on{background:var(--mint); color:#06281A; font-weight:700;}
-  .progress span.done{background:rgba(77,163,255,.16); color:#9CC8FF; font-weight:600;}
+  .progress button{cursor:pointer; font-family:inherit; border:0; background:transparent; white-space:nowrap; padding:7px 16px; border-radius:999px; color:var(--muted); font-size:13.5px; font-weight:500;}
+  .progress button.on{background:var(--mint); color:#06281A; font-weight:700;}
+  .progress button.done{background:rgba(77,163,255,.16); color:#9CC8FF; font-weight:600;}
   .stage{display:grid; grid-template-columns:1fr 380px; gap:18px; align-items:start;}
   @media(max-width:820px){.stage{grid-template-columns:1fr;}}
   .panel{background:linear-gradient(180deg,#141E2A,#101823); border:1px solid var(--line);
@@ -110,7 +110,7 @@
     .rrow.total>span:last-child{font-size:18px;}
     .diag{padding:22px 20px;}
     .dcard .num{font-size:31px;}
-    .progress span{padding:7px 12px; font-size:12.5px;}
+    .progress button{cursor:pointer; font-family:inherit; border:0; background:transparent; padding:7px 12px; font-size:12.5px;}
   }
 </style>
 </head>
@@ -121,9 +121,9 @@
   <p class="tagline">Everyone has an answer for how much they used their phone yesterday. <b>Almost everyone's answer is wrong.</b> Predict first — then we'll print the receipt.</p>
 
   <div class="progress" id="progress">
-    <span class="on" data-step="1">1 · Predict</span>
-    <span data-step="2">2 · The receipt</span>
-    <span data-step="3">3 · Your blind spot</span>
+    <button type="button" class="on" data-step="1" onclick="goStep(1)">1 · Predict</button>
+    <button type="button" data-step="2" onclick="goStep(2)">2 · The receipt</button>
+    <button type="button" data-step="3" onclick="goStep(3)">3 · Your blind spot</button>
   </div>
 
   <div class="stage">
@@ -253,13 +253,25 @@
       '<p>And the quiet line on this receipt: <b>23 pickups landed inside the 19:00–21:00 homework window</b> — study-window leakage, the pattern that turns "I studied for two hours" into two hours of shallow attention.</p>' +
       '<div class="exp">' + d.exp + '</div>';
     document.getElementById('below').classList.add('show');
-    var steps = document.querySelectorAll('#progress span');
+    var steps = document.querySelectorAll('#progress button');
     steps[0].className = 'done'; steps[1].className = 'done'; steps[2].className = 'on';
     document.getElementById('printBtn').textContent = 'Receipt printed';
     document.getElementById('printBtn').disabled = true;
+    printed = true;
   }
   document.getElementById('printBtn').onclick = printReceipt;
 
+  var printed = false;
+  function goStep(n){
+    if(n===1){ document.getElementById('predictPanel').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+    if(!printed){
+      document.getElementById('hint').textContent = 'That tab unlocks after you predict — pick both estimates, then print the receipt.';
+      document.getElementById('predictPanel').scrollIntoView({behavior:'smooth', block:'center'});
+      return;
+    }
+    var target = n===2 ? document.getElementById('receipt') : document.getElementById('diag');
+    target.scrollIntoView({behavior:'smooth', block:'center'});
+  }
   // screenshot / self-test hooks
   var q = new URLSearchParams(location.search);
   function pick(elId, v){ document.querySelectorAll('#' + elId + ' .chip').forEach(function(c){

@@ -39,13 +39,13 @@
   .tagline b{color:var(--ink); background:linear-gradient(transparent 58%, rgba(247,220,120,.8) 58%); padding:0 2px;}
   /* ---- progress: paper tabs, red pen marks ---- */
   .progress{display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 16px; width:fit-content; max-width:100%;}
-  .progress span{white-space:nowrap; padding:7px 16px; background:var(--paper); color:var(--muted);
+  .progress button{cursor:pointer; font-family:inherit; white-space:nowrap; padding:7px 16px; background:var(--paper); color:var(--muted);
     border:1.5px solid rgba(34,52,92,.25); border-radius:var(--wobble); font-size:13.5px; font-weight:600;
     box-shadow:0 2px 5px rgba(74,60,32,.08);}
-  .progress span.on{border:2.5px solid var(--red); color:var(--red); font-family:var(--hand);
+  .progress button.on{border:2.5px solid var(--red); color:var(--red); font-family:var(--hand);
     font-size:14.5px; transform:rotate(-1.2deg); background:#FFF9F4;}
-  .progress span.done{color:var(--ink); border-color:rgba(34,52,92,.45);}
-  .progress span.done::after{content:" ✓"; color:var(--red); font-weight:800;}
+  .progress button.done{color:var(--ink); border-color:rgba(34,52,92,.45);}
+  .progress button.done::after{content:" ✓"; color:var(--red); font-weight:800;}
   .stage{display:grid; grid-template-columns:400px 1fr; gap:18px; align-items:start;}
   @media(max-width:820px){.stage{grid-template-columns:1fr;}}
   .solution{padding:24px 22px 24px calc(var(--margin) + 18px); transform:rotate(.2deg);}
@@ -226,7 +226,7 @@ const caught = {}, missed = {};
 function renderProgress(){
   const labels = ["Solution 1","Solution 2","Solution 3","Error map"];
   document.getElementById('progress').innerHTML = labels.map((l,i)=>
-    `<span class="${i===qi?'on':(i<qi?'done':'')}">${l}</span>`).join('');
+    `<button type="button" class="${i===qi?'on':(i<qi?'done':'')}" onclick="goTab(${i})" title="Jump to ${l}">${l}</button>`).join('');
 }
 
 function render(){
@@ -321,6 +321,8 @@ function renderMap(sol, panel){
   };
 }
 
+function goTab(i){ qi=i; flagged=new Set(); named=new Set(); revealed=false; render();
+  window.scrollTo({top:document.getElementById('progress').offsetTop-20, behavior:'smooth'}); }
 render();
 </script>
 </body>
