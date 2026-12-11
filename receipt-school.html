@@ -148,6 +148,36 @@
       repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 9px),
       repeating-linear-gradient(90deg, transparent 0 3px, var(--ink) 3px 7px, transparent 7px 13px);
     background-blend-mode:multiply;}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes popIn{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+  @keyframes stampSlam{0%{transform:rotate(-6deg) scale(2.4);opacity:0}60%{transform:rotate(-6deg) scale(.92);opacity:1}100%{transform:rotate(-6deg) scale(1)}}
+  @keyframes shakeX{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(200,40,30,.35)}50%{box-shadow:0 0 0 9px rgba(200,40,30,0)}}
+  .playground{margin-top:26px;animation:fadeUp .6s ease both}
+  .playground input[type=range]{width:100%;accent-color:#C8281E;height:28px;cursor:pointer}
+  .barwrap{height:16px;background:rgba(0,0,0,.08);border-radius:999px;overflow:hidden;margin:10px 0}
+  .barfill{height:100%;width:0;border-radius:999px;transition:width .45s cubic-bezier(.2,.9,.3,1.2)}
+
+  .panel>*{animation:fadeUp .45s ease both}
+  .panel>*:nth-child(2){animation-delay:.05s}.panel>*:nth-child(3){animation-delay:.1s}
+  .panel>*:nth-child(4){animation-delay:.15s}.panel>*:nth-child(5){animation-delay:.2s}
+  .opt:active{transform:scale(.96)} .opt.sel{animation:popIn .3s ease}
+  .autopsy.show{animation:fadeUp .5s ease both}
+  .stamp.show{display:block;animation:stampSlam .45s ease both}
+  .progress button{transition:transform .15s,background .15s}
+  .progress button:hover{transform:translateY(-2px) rotate(-1deg)}
+  .btn:not(:disabled){animation:pulseGlow 2s infinite}
+  .receipt .rrow{animation:fadeUp .4s ease both}
+  .playground{background:var(--paper2);border:2px dashed var(--ink);border-radius:6px;padding:24px 26px;font-family:var(--sans)}
+  .playground h3{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+  .pg-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}@media(max-width:700px){.pg-grid{grid-template-columns:1fr}}
+  .pg-out{font-family:var(--mono);font-size:15px;line-height:1.9}
+  .pg-out b{font-size:24px;color:var(--red)}
+  .barfill{background:repeating-linear-gradient(45deg,var(--red) 0 10px,#e0453a 10px 20px)}
+  .toggle{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .toggle button{font-family:var(--mono);font-weight:700;padding:9px 14px;border:1.5px solid var(--ink);background:#fff;cursor:pointer;border-radius:3px;transition:all .15s}
+  .toggle button.on{background:var(--ink);color:#fff;transform:rotate(-1deg) scale(1.04)}
 </style>
 </head>
 <body>
@@ -166,6 +196,29 @@
     <div class="panel" id="panel"></div>
   </div>
 
+
+  <section class="playground" id="playground">
+    <h3>Playground — build your own basket</h3>
+    <p>Drag the basket total. Watch the threshold, the stacking order and the <b>real</b> discount rate move. This is the rule engine, live.</p>
+    <div class="pg-grid">
+      <div>
+        <label><b>Basket subtotal: ¥<span id="pgBasketVal">310</span></b></label>
+        <input type="range" id="pgBasket" min="120" max="600" step="10" value="310">
+        <div class="toggle">
+          <button type="button" id="pgMember" class="on">Member 10% off: ON</button>
+          <button type="button" id="pgCoupon" class="on">¥50 off ¥300: ON</button>
+          <button type="button" id="pgOrder">Order: member first</button>
+        </div>
+        <p id="pgHint" style="font-size:13.5px;color:var(--muted)"></p>
+      </div>
+      <div class="pg-out">
+        You pay <b id="pgPay">¥229</b><br>
+        You save <span id="pgSave">¥81</span> · real rate <span id="pgRate">26.1%</span>
+        <div class="barwrap"><div class="barfill" id="pgBar"></div></div>
+        <span id="pgTrace" style="font-size:13px"></span>
+      </div>
+    </div>
+  </section>
   <footer>
     Receipt School turns real retail promotion rules into a diagnostic learning system — no scores, no leaderboard, just misconceptions retired.<br>
     Disclosure: AI assistants were used to help build this demo, as permitted by the ConstructEd 2026 rules. The promotion mechanics and misconception taxonomy come from five years of building mall promotion and checkout systems.
@@ -419,6 +472,33 @@ function restart(){
 }
 
 renderQuestion();
+
+(function(){
+  var member=true, coupon=true, memberFirst=true;
+  function fmt(n){return '¥'+Math.round(n);}
+  function update(){
+    var basket=+document.getElementById('pgBasket').value;
+    document.getElementById('pgBasketVal').textContent=basket;
+    var total=basket, trace=[];
+    function doMember(){ if(member){var d=total*0.10; total-=d; trace.push('member −10% = −'+fmt(d));} }
+    function doCoupon(){ if(coupon){ if(total>=300){total-=50; trace.push('coupon −¥50 ✓ threshold met');} else trace.push('coupon ✗ total '+fmt(total)+' < ¥300, threshold missed'); } }
+    if(memberFirst){doMember();doCoupon();}else{doCoupon();doMember();}
+    var save=basket-total, rate=basket?save/basket*100:0;
+    document.getElementById('pgPay').textContent=fmt(total);
+    document.getElementById('pgSave').textContent=fmt(save);
+    document.getElementById('pgRate').textContent=rate.toFixed(1)+'%';
+    document.getElementById('pgBar').style.width=Math.min(100,rate*2.2)+'%';
+    document.getElementById('pgTrace').textContent=trace.join('  →  ')||'No discounts on.';
+    document.getElementById('pgHint').textContent = coupon&&member ?
+      (memberFirst?'Try flipping the order: coupon first can rescue the threshold.':'Coupon first: the ¥300 line is checked before member discount shrinks the total.') :
+      'Turn both discounts on, then flip the order and watch the total jump.';
+  }
+  document.getElementById('pgBasket').addEventListener('input',update);
+  document.getElementById('pgMember').onclick=function(){member=!member;this.classList.toggle('on',member);this.textContent='Member 10% off: '+(member?'ON':'OFF');update();};
+  document.getElementById('pgCoupon').onclick=function(){coupon=!coupon;this.classList.toggle('on',coupon);this.textContent='¥50 off ¥300: '+(coupon?'ON':'OFF');update();};
+  document.getElementById('pgOrder').onclick=function(){memberFirst=!memberFirst;this.textContent='Order: '+(memberFirst?'member first':'coupon first');update();};
+  update();
+})();
 </script>
 </body>
 </html>

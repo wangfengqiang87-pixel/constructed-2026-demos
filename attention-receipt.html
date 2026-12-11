@@ -112,6 +112,37 @@
     .dcard .num{font-size:31px;}
     .progress button{cursor:pointer; font-family:inherit; border:0; background:transparent; padding:7px 12px; font-size:12.5px;}
   }
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes popIn{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+  @keyframes stampSlam{0%{transform:rotate(-6deg) scale(2.4);opacity:0}60%{transform:rotate(-6deg) scale(.92);opacity:1}100%{transform:rotate(-6deg) scale(1)}}
+  @keyframes shakeX{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(200,40,30,.35)}50%{box-shadow:0 0 0 9px rgba(200,40,30,0)}}
+  .playground{margin-top:26px;animation:fadeUp .6s ease both}
+  .playground input[type=range]{width:100%;accent-color:#C8281E;height:28px;cursor:pointer}
+  .barwrap{height:16px;background:rgba(0,0,0,.08);border-radius:999px;overflow:hidden;margin:10px 0}
+  .barfill{height:100%;width:0;border-radius:999px;transition:width .45s cubic-bezier(.2,.9,.3,1.2)}
+
+  .panel,.receipt{animation:fadeUp .55s ease both} .receipt{animation-delay:.1s}
+  .chip:active{transform:scale(.93)} .chip.sel{animation:popIn .3s ease}
+  .progress button{transition:all .18s} .progress button:hover{transform:translateY(-2px)}
+  .receipt.live .rrow{animation:fadeUp .45s ease both}
+  .receipt.live .rrow:nth-child(2){animation-delay:.08s}.receipt.live .rrow:nth-child(3){animation-delay:.16s}
+  .receipt.live .rrow:nth-child(4){animation-delay:.24s}.receipt.live .rrow:nth-child(5){animation-delay:.32s}
+  .receipt.live .rrow:nth-child(6){animation-delay:.4s}.receipt.live .rrow:nth-child(7){animation-delay:.48s}
+  .stamp.show{display:block;animation:stampSlam .5s .55s ease both}
+  .below.show .dcard{animation:fadeUp .55s ease both}
+  .below.show .dcard:nth-child(2){animation-delay:.1s}.below.show .dcard:nth-child(3){animation-delay:.2s}.below.show .dcard:nth-child(4){animation-delay:.3s}
+  .diag{animation:fadeUp .6s .25s ease both}
+  .playground{background:linear-gradient(180deg,#141E2A,#101823);border:1px solid var(--line);border-radius:28px;padding:26px;margin-top:22px}
+  .playground h3{margin:0 0 6px;font-size:22px} .playground p{color:#C7D3E0;line-height:1.6}
+  .pg-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media(max-width:700px){.pg-grid{grid-template-columns:1fr}}
+  .playground input[type=range]{accent-color:#3DFFA8}
+  .barfill{background:linear-gradient(90deg,#3DFFA8,#4DA3FF)}
+  .dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px;min-height:34px}
+  .dots i{width:9px;height:9px;border-radius:50%;background:#3DFFA8;display:block;animation:popIn .3s ease both}
+  .dots i.study{background:#FFD166}
+  .pg-out{font-family:var(--mono);line-height:2;font-size:15px}.pg-out b{color:#3DFFA8;font-size:22px}
 </style>
 </head>
 <body>
@@ -178,6 +209,28 @@
     <div class="diag" id="diag"></div>
   </div>
 
+
+  <section class="playground" id="playground">
+    <h3>Playground — your day, your numbers</h3>
+    <p>Drag both sliders. Every unlock becomes a dot; yellow dots landed inside homework hours. Watch the attention tax grow.</p>
+    <div class="pg-grid">
+      <div>
+        <label><b>Phone time: <span id="pgMinVal">4 h 12</span></b></label>
+        <input type="range" id="pgMin" min="30" max="480" step="6" value="252">
+        <label><b>Unlocks: <span id="pgUnlockVal">87</span></b></label>
+        <input type="range" id="pgUnlock" min="0" max="200" step="1" value="87">
+        <div class="dots" id="pgDots"></div>
+      </div>
+      <div class="pg-out">
+        = <b id="pgLessons">5.0</b> lessons<br>
+        = <b id="pgWords">126</b> vocabulary words<br>
+        Attention tax ≈ <b id="pgTax">1 h 47</b><br>
+        Total attention ≈ <b id="pgTotal">5 h 59</b>
+        <div class="barwrap"><div class="barfill" id="pgBar"></div></div>
+        <span id="pgVerdict" style="font-size:13.5px;color:#C7D3E0"></span>
+      </div>
+    </div>
+  </section>
   <footer>Attention Receipt — a ConstructEd 2026 proposal. Conversions use explicit, challengeable assumptions (50-min lessons, 2 min/word, 200 wpm, 30 s refocusing cost per app switch). Demo data is one illustrative day, not a real student's record. Drafted with AI assistance, as encouraged by the ConstructEd rules.</footer>
 </div>
 
@@ -286,6 +339,29 @@
     var div = document.createElement('div'); div.id = 'selftest';
     div.textContent = ok ? 'SELFTEST PASS' : 'SELFTEST FAIL'; document.body.appendChild(div);
   }
+
+(function(){
+  function fmt(m){var h=Math.floor(m/60),r=Math.round(m%60);return h?(h+' h'+(r?' '+String(r).padStart(2,'0'):'')):(r+' min');}
+  function update(){
+    var min=+document.getElementById('pgMin').value, un=+document.getElementById('pgUnlock').value;
+    document.getElementById('pgMinVal').textContent=fmt(min);
+    document.getElementById('pgUnlockVal').textContent=un;
+    document.getElementById('pgLessons').textContent=(min/50).toFixed(1);
+    document.getElementById('pgWords').textContent=Math.round(min/2);
+    var tax=Math.round(un*2.46*0.5);
+    document.getElementById('pgTax').textContent=fmt(tax);
+    document.getElementById('pgTotal').textContent=fmt(min+tax);
+    document.getElementById('pgBar').style.width=Math.min(100,(min+tax)/6)+'%';
+    var dots=document.getElementById('pgDots'); dots.innerHTML='';
+    var show=Math.min(un,120), study=Math.round(show*23/87);
+    for(var i=0;i<show;i++){var d=document.createElement('i'); if(i<study)d.className='study'; d.style.animationDelay=(i*8)+'ms'; dots.appendChild(d);}
+    document.getElementById('pgVerdict').textContent = un>80 ? 'Fragmentation zone: the pickups, not the minutes, are shredding focus.' :
+      (min>240 ? 'Time zone: whole lessons are disappearing into the scroll.' : 'Calm zone — now the question is whether your estimate matches this.');
+  }
+  document.getElementById('pgMin').addEventListener('input',update);
+  document.getElementById('pgUnlock').addEventListener('input',update);
+  update();
+})();
 </script>
 </body>
 </html>
