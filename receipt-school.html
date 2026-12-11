@@ -1,504 +1,488 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Receipt School — Decode the Discount, Master the Math</title>
 <style>
-  :root{
-    --paper:#FDFCF6; --paper2:#FFFFFF; --ink:#161616; --muted:#6E6A60;
-    --line:#C9C4B4; --red:#D92323; --red-soft:#FDF0EF; --desk:#26262B;
-    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
-    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
-  }
-  *{box-sizing:border-box; margin:0; padding:0;}
-  body{
-    font-family:var(--mono); color:var(--ink); min-height:100vh;
-    padding:52px 18px 56px; -webkit-font-smoothing:antialiased;
-    background:
-      radial-gradient(1100px 620px at 50% -80px, #3A3A41 0%, rgba(58,58,65,0) 62%),
-      repeating-linear-gradient(45deg, rgba(255,255,255,.014) 0 2px, transparent 2px 7px),
-      var(--desk);
-  }
-  /* ---- the long receipt ---- */
-  .wrap{position:relative; max-width:980px; margin:0 auto; background:var(--paper);
-    padding:40px 44px 34px; box-shadow:0 30px 70px rgba(0,0,0,.55), 0 4px 16px rgba(0,0,0,.4);}
-  .wrap::before,.wrap::after{content:""; position:absolute; left:0; right:0; height:12px;
-    background:
-      linear-gradient(45deg, transparent 33.333%, var(--paper) 33.333%, var(--paper) 66.667%, transparent 66.667%),
-      linear-gradient(-45deg, transparent 33.333%, var(--paper) 33.333%, var(--paper) 66.667%, transparent 66.667%);
-    background-size:16px 32px; background-repeat:repeat-x;}
-  .wrap::before{top:-12px; background-position:0 -20px; transform:scaleY(-1);}
-  .wrap::after{bottom:-12px; background-position:0 -20px;}
-  @media(max-width:640px){body{padding:40px 10px 44px;} .wrap{padding:30px 20px 26px;}}
-  /* ---- header, printed on the receipt ---- */
-  header{text-align:center; border-bottom:2px dashed var(--ink); padding-bottom:22px;}
-  .kicker{display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:.22em;
-    color:var(--red); border:1.5px solid var(--red); border-radius:3px; padding:6px 14px 6px 16px;
-    text-transform:uppercase; transform:rotate(-1.2deg);}
-  h1{font-size:clamp(30px,5.2vw,48px); line-height:1.14; letter-spacing:-.01em;
-    font-weight:800; text-transform:uppercase; margin:18px 0 12px;}
-  h1 .accent{color:var(--red);}
-  .tagline{font-family:var(--sans); font-size:clamp(14.5px,2.2vw,16.5px); color:#45423A;
-    max-width:640px; line-height:1.6; margin:0 auto;}
-  .tagline b{color:var(--ink);}
-  /* ---- progress: ticket stubs ---- */
-  .progress{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:20px 0 24px;}
-  .progress button{cursor:pointer; font-family:inherit; white-space:nowrap; padding:7px 14px; border:1.5px dashed #9B968A; border-radius:3px;
-    color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; background:var(--paper2);}
-  .progress button.on{background:var(--ink); border:1.5px solid var(--ink); color:#fff;}
-  .progress button.done{border:1.5px solid var(--ink); color:var(--ink); background:#EFE9DA;
-    text-decoration-color:var(--red); text-decoration-thickness:2px;}
-  .stage{display:grid; grid-template-columns:330px 1fr; gap:30px; align-items:start;}
-  @media(max-width:780px){.stage{grid-template-columns:1fr; gap:26px;}}
-  /* ---- the receipt itself ---- */
-  .receipt{position:relative; background:var(--paper2); border:1px solid #E3DFD2;
-    box-shadow:0 10px 26px rgba(40,36,20,.13); padding:24px 22px 20px; font-size:14px;}
-  .receipt::before,.receipt::after{content:""; position:absolute; left:0; right:0; height:9px;
-    background:
-      linear-gradient(45deg, transparent 33.333%, var(--paper2) 33.333%, var(--paper2) 66.667%, transparent 66.667%),
-      linear-gradient(-45deg, transparent 33.333%, var(--paper2) 33.333%, var(--paper2) 66.667%, transparent 66.667%);
-    background-size:13px 26px; background-repeat:repeat-x;}
-  .receipt::before{top:-9px; background-position:0 -17px; transform:scaleY(-1);}
-  .receipt::after{bottom:-9px; background-position:0 -17px;}
-  .receipt h2{font-size:21px; font-weight:800; letter-spacing:.28em; text-transform:uppercase; text-align:center;}
-  .receipt .store{color:var(--muted); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
-    text-align:center; margin:7px 0 14px; padding-bottom:13px; border-bottom:2px dashed var(--ink);}
-  .rrow{display:flex; justify-content:space-between; align-items:baseline; gap:10px;
-    padding:6.5px 0; font-variant-numeric:tabular-nums; line-height:1.45;}
-  .rrow>span:last-child{white-space:nowrap; font-weight:700;}
-  .rrow .dots{flex:1; border-bottom:2px dotted #B9B3A2; margin-bottom:4px; min-width:14px;}
-  .rrow.total{font-weight:800; font-size:18px; letter-spacing:.04em;
-    border-top:2px dashed var(--ink); margin-top:9px; padding-top:11px;}
-  .rrow.total>span:last-child{color:var(--red);}
-  .rrow.promo{color:var(--red); font-weight:700;}
-  .rrow.trace{color:#3E5C3A;}
-  .rrow.trace.bad{color:var(--red); font-weight:700;}
-  /* store rule = cut-out coupon */
-  .rules{margin-top:17px; border:1.5px dashed var(--red); border-radius:3px; background:var(--red-soft);
-    padding:13px 15px; font-family:var(--sans); font-size:13.5px; line-height:1.6;}
-  .rules b{color:var(--red); letter-spacing:.1em; font-size:11.5px; font-family:var(--mono);}
-  /* ink stamp */
-  .stamp{transform:rotate(-6deg); width:fit-content; margin:20px 4px 6px auto; text-align:center;
-    color:var(--red); border:3px double var(--red); border-radius:5px; font-weight:800;
-    letter-spacing:.2em; padding:7px 14px 7px 17px; font-size:13px; text-transform:uppercase; display:none;
-    opacity:.92;}
-  .stamp.show{display:block;}
-  /* ---- question panel ---- */
-  .panel{border-left:2px dashed var(--line); padding-left:30px;}
-  @media(max-width:780px){.panel{border-left:none; border-top:2px dashed var(--line); padding-left:0; padding-top:24px;}}
-  .qmeta{display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
-    color:var(--red); border-bottom:2px solid var(--red); padding-bottom:4px; margin-bottom:13px;}
-  .panel h3{font-size:clamp(21px,3vw,25px); line-height:1.32; letter-spacing:-.01em; margin-bottom:9px; font-weight:800;}
-  .scenario{font-family:var(--sans); color:#55524A; font-size:15px; line-height:1.62; margin-bottom:6px;}
-  .step{font-size:11.5px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px;}
-  .step::after{content:"  - - - - - - - - - -"; color:var(--line); letter-spacing:.1em;}
-  .opts{display:grid; gap:9px;}
-  .opts.amounts{grid-template-columns:repeat(4,1fr);}
-  @media(max-width:560px){.opts.amounts{grid-template-columns:repeat(2,1fr);}}
-  .opt{font-family:var(--mono); font-size:14px; text-align:left; cursor:pointer; color:var(--ink);
-    background:var(--paper2); border:1.5px solid var(--ink); border-radius:3px; padding:13px 15px;
-    line-height:1.5; transition:box-shadow .12s, transform .12s, background .12s;}
-  .opt:hover:not(:disabled){box-shadow:3px 3px 0 var(--ink); transform:translate(-1px,-1px);}
-  .opt.sel{background:var(--ink); color:#fff; font-weight:700; box-shadow:3px 3px 0 var(--red);}
-  .opt:disabled{cursor:default;}
-  .opt.reveal-correct{border:2px solid var(--red); background:var(--red-soft); color:var(--ink); font-weight:700;
-    box-shadow:3px 3px 0 var(--red);}
-  .opt.reveal-wrong{border:1.5px dashed #A8A294; background:transparent; color:#8B877B; opacity:.75; box-shadow:none;}
-  .amounts .opt{text-align:center; font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; padding:15px 6px;}
-  .amounts .opt.reveal-wrong{background:#EFE9DA; text-decoration-color:var(--red); text-decoration-thickness:2px;}
-  .btn{font-family:var(--mono); font-size:14.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase;
-    cursor:pointer; border:1.5px solid var(--ink); background:var(--ink); color:#fff; border-radius:3px;
-    padding:15px 28px; margin-top:24px; box-shadow:4px 4px 0 var(--red);
-    transition:transform .1s, box-shadow .1s;}
-  .btn:hover:not(:disabled){transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--red);}
-  .btn:disabled{background:transparent; color:#A8A294; border:1.5px dashed #A8A294; box-shadow:none; cursor:default;}
-  .btn.ghost{background:var(--red); border-color:var(--red); box-shadow:4px 4px 0 var(--ink);}
-  /* ---- autopsy ---- */
-  .autopsy{margin-top:24px; border-top:2px dashed var(--ink); padding-top:20px; display:none;}
-  .autopsy.show{display:block;}
-  .verdict{font-size:20px; font-weight:800; letter-spacing:.01em; text-transform:uppercase; margin-bottom:10px; line-height:1.35;}
-  .verdict.good{color:var(--ink);} .verdict.mid{color:var(--red);} .verdict.bad{color:var(--red);}
-  .miscon{display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
-    color:var(--red); border:1.5px solid var(--red); border-radius:3px; padding:5px 11px; margin:2px 6px 13px 0;
-    transform:rotate(-.6deg); background:var(--red-soft);}
-  .autopsy p{font-family:var(--sans); font-size:15px; line-height:1.66; color:#33312B; margin-bottom:13px;}
-  .insight{border:1.5px dashed var(--ink); border-radius:3px; background:var(--paper2);
-    padding:15px 17px; font-family:var(--sans); font-size:14.5px; line-height:1.66;}
-  .insight b{color:var(--red);}
-  /* ---- final map ---- */
-  .mapgrid{display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-top:16px;}
-  @media(max-width:560px){.mapgrid{grid-template-columns:1fr;}}
-  .mapcell{border:1.5px dashed #A8A294; border-radius:3px; padding:15px 16px; background:var(--paper2);}
-  .mapcell .name{font-weight:800; font-size:14.5px; text-transform:uppercase; letter-spacing:.03em;}
-  .mapcell .desc{font-family:var(--sans); color:#55524A; font-size:13.5px; line-height:1.55; margin-top:5px;}
-  .mapcell .state{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.08em;
-    text-transform:uppercase; margin-top:11px; border-radius:3px; padding:4px 10px;
-    border:1.5px dashed #A8A294; color:var(--muted);}
-  .mapcell.spotted{border:1.5px solid var(--red); background:var(--red-soft);}
-  .mapcell.spotted .state{border:1.5px solid var(--red); color:var(--red);}
-  .mapcell.clear{border:1.5px solid var(--ink);}
-  .mapcell.clear .state{border:1.5px solid var(--ink); color:var(--ink);}
-  /* ---- footer + barcode ---- */
-  footer{color:var(--muted); font-family:var(--sans); font-size:12.5px; line-height:1.65;
-    margin-top:30px; padding-top:18px; border-top:2px dashed var(--ink); text-align:center;}
-  footer::after{content:""; display:block; width:230px; max-width:70%; height:52px; margin:20px auto 4px;
-    background:
-      repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px),
-      repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 9px),
-      repeating-linear-gradient(90deg, transparent 0 3px, var(--ink) 3px 7px, transparent 7px 13px);
-    background-blend-mode:multiply;}
-
-  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  @keyframes popIn{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
-  @keyframes stampSlam{0%{transform:rotate(-6deg) scale(2.4);opacity:0}60%{transform:rotate(-6deg) scale(.92);opacity:1}100%{transform:rotate(-6deg) scale(1)}}
-  @keyframes shakeX{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-  @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(200,40,30,.35)}50%{box-shadow:0 0 0 9px rgba(200,40,30,0)}}
-  .playground{margin-top:26px;animation:fadeUp .6s ease both}
-  .playground input[type=range]{width:100%;accent-color:#C8281E;height:28px;cursor:pointer}
-  .barwrap{height:16px;background:rgba(0,0,0,.08);border-radius:999px;overflow:hidden;margin:10px 0}
-  .barfill{height:100%;width:0;border-radius:999px;transition:width .45s cubic-bezier(.2,.9,.3,1.2)}
-
-  .panel>*{animation:fadeUp .45s ease both}
-  .panel>*:nth-child(2){animation-delay:.05s}.panel>*:nth-child(3){animation-delay:.1s}
-  .panel>*:nth-child(4){animation-delay:.15s}.panel>*:nth-child(5){animation-delay:.2s}
-  .opt:active{transform:scale(.96)} .opt.sel{animation:popIn .3s ease}
-  .autopsy.show{animation:fadeUp .5s ease both}
-  .stamp.show{display:block;animation:stampSlam .45s ease both}
-  .progress button{transition:transform .15s,background .15s}
-  .progress button:hover{transform:translateY(-2px) rotate(-1deg)}
-  .btn:not(:disabled){animation:pulseGlow 2s infinite}
-  .receipt .rrow{animation:fadeUp .4s ease both}
-  .playground{background:var(--paper2);border:2px dashed var(--ink);border-radius:6px;padding:24px 26px;font-family:var(--sans)}
-  .playground h3{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
-  .pg-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}@media(max-width:700px){.pg-grid{grid-template-columns:1fr}}
-  .pg-out{font-family:var(--mono);font-size:15px;line-height:1.9}
-  .pg-out b{font-size:24px;color:var(--red)}
-  .barfill{background:repeating-linear-gradient(45deg,var(--red) 0 10px,#e0453a 10px 20px)}
-  .toggle{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
-  .toggle button{font-family:var(--mono);font-weight:700;padding:9px 14px;border:1.5px solid var(--ink);background:#fff;cursor:pointer;border-radius:3px;transition:all .15s}
-  .toggle button.on{background:var(--ink);color:#fff;transform:rotate(-1deg) scale(1.04)}
-</style>
-</head>
-<body>
+:root{--paper:#FDFCF6;--paper2:#fff;--ink:#161616;--muted:#6E6A60;--line:#C9C4B4;--red:#D92323;--redsoft:#FDF0EF;--desk:#26262B;--green:#1E7A46;--amber:#D98A00;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{font-family:var(--mono);color:var(--ink);min-height:100vh;padding:34px 14px 48px;background:radial-gradient(1100px 620px at 50% -80px,#3A3A41 0,rgba(58,58,65,0) 62%),repeating-linear-gradient(45deg,rgba(255,255,255,.014) 0 2px,transparent 2px 7px),var(--desk)}
+.wrap{position:relative;max-width:1020px;margin:0 auto;background:var(--paper);padding:26px 34px 30px;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.wrap::before,.wrap::after{content:"";position:absolute;left:0;right:0;height:12px;background:linear-gradient(45deg,transparent 33.333%,var(--paper) 33.333%,var(--paper) 66.667%,transparent 66.667%),linear-gradient(-45deg,transparent 33.333%,var(--paper) 33.333%,var(--paper) 66.667%,transparent 66.667%);background-size:16px 32px;background-repeat:repeat-x}
+.wrap::before{top:-12px;transform:scaleY(-1)}.wrap::after{bottom:-12px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;border-bottom:2px dashed var(--ink);padding-bottom:16px}
+.kicker{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--red);border:1.5px solid var(--red);border-radius:3px;padding:5px 11px;text-transform:uppercase;transform:rotate(-1.2deg)}
+h1{font-size:clamp(26px,4.4vw,40px);line-height:1.08;text-transform:uppercase;margin-top:10px}h1 .a{color:var(--red)}
+.tag{font-family:var(--sans);font-size:14.5px;color:#45423A;line-height:1.5;margin-top:7px;max-width:620px}.tag b{color:var(--ink)}
+#tourBtn{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:13px 20px;font:800 14px var(--mono);cursor:pointer;box-shadow:4px 4px 0 var(--red);white-space:nowrap}
+#tourBtn:hover{transform:translateY(-2px)}
+.anchors{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.anchor{font-family:var(--sans);font-size:12px;background:#fff;border:1.5px dashed #9B968A;border-radius:999px;padding:6px 11px}.anchor b{color:var(--red)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 20px}
+.tab{flex:1 1 120px;cursor:pointer;font:800 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:13px 10px;border:1.5px dashed #9B968A;border-radius:4px;background:#fff;color:var(--muted)}
+.tab small{display:block;font:600 11px var(--sans);text-transform:none;letter-spacing:0;margin-top:3px}
+.tab.on{background:var(--ink);color:#fff;border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--red)}
+.tab:hover{transform:translateY(-2px)}
+.view{display:none}.view.on{display:block;animation:fadeUp .4s ease both}
+.stage{display:grid;grid-template-columns:330px 1fr;gap:28px;align-items:start}
+.progress{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.progress button{cursor:pointer;font:700 11.5px var(--mono);padding:7px 12px;border:1.5px dashed #9B968A;border-radius:3px;color:var(--muted);background:#fff;text-transform:uppercase}
+.progress button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.progress button.done{background:#EFE9DA;color:var(--ink);border:1.5px solid var(--ink)}
+.receipt{position:relative;background:#fff;border:1px solid #E3DFD2;box-shadow:0 10px 26px rgba(40,36,20,.13);padding:22px;font-size:14px}
+.receipt h2{font-size:20px;letter-spacing:.28em;text-transform:uppercase;text-align:center}
+.store{color:var(--muted);font-size:11px;letter-spacing:.13em;text-transform:uppercase;text-align:center;margin:7px 0 13px;padding-bottom:12px;border-bottom:2px dashed var(--ink)}
+.rrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-variant-numeric:tabular-nums;line-height:1.45;animation:printLine .45s ease both}
+.rrow>span:last-child{white-space:nowrap;font-weight:700}.dots{flex:1;border-bottom:2px dotted #B9B3A2;margin-bottom:4px;min-width:12px}
+.rrow.total{font-weight:800;font-size:18px;border-top:2px dashed var(--ink);margin-top:9px;padding-top:11px}.rrow.total>span:last-child{color:var(--red)}
+.rrow.promo{color:var(--red);font-weight:700}.rrow.trace{color:#3E5C3A}.rrow.bad{color:var(--red);font-weight:700}
+.rules{margin-top:15px;border:1.5px dashed var(--red);background:var(--redsoft);padding:12px 14px;font-family:var(--sans);font-size:13.5px;line-height:1.55;border-radius:3px}
+.rules b{color:var(--red);font-family:var(--mono);font-size:11.5px;letter-spacing:.1em}
+.stamp{transform:rotate(-6deg);width:fit-content;margin:18px 4px 4px auto;text-align:center;color:var(--red);border:3px double var(--red);border-radius:5px;font-weight:800;letter-spacing:.18em;padding:7px 14px;font-size:13px;text-transform:uppercase;display:none}
+.stamp.show{display:block;animation:stampSlam .5s cubic-bezier(.2,1.4,.4,1) both}
+.qmeta{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--red);border-bottom:2px solid var(--red);padding-bottom:4px;margin-bottom:11px}
+.panel h3,.view h3.big{font-size:clamp(21px,3vw,26px);line-height:1.3;margin-bottom:8px}
+.scenario{font-family:var(--sans);color:#55524A;font-size:15px;line-height:1.6}
+.step{font-size:11.5px;font-weight:700;letter-spacing:.17em;text-transform:uppercase;color:var(--muted);margin:20px 0 10px}
+.opts{display:grid;gap:9px}.opts.amounts{grid-template-columns:repeat(4,1fr)}
+.opt{font:14px var(--mono);text-align:left;cursor:pointer;background:#fff;border:1.5px solid var(--ink);border-radius:3px;padding:13px 15px;line-height:1.5}
+.opt:hover:not(:disabled){box-shadow:3px 3px 0 var(--ink);transform:translate(-1px,-1px)}
+.opt.sel{background:var(--ink);color:#fff;font-weight:700;box-shadow:3px 3px 0 var(--red);animation:pop .3s ease}
+.opt:disabled{cursor:default}.opt.ok{border:2px solid var(--red);background:var(--redsoft);font-weight:700;box-shadow:3px 3px 0 var(--red)}
+.opt.wrong{border:1.5px dashed #A8A294;color:#8B877B;opacity:.8}
+.amounts .opt{text-align:center;font-size:20px;font-weight:800;padding:15px 4px}
+.btn{font:800 14px var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border:1.5px solid var(--ink);background:var(--ink);color:#fff;border-radius:3px;padding:14px 24px;margin-top:22px;box-shadow:4px 4px 0 var(--red)}
+.btn:hover:not(:disabled){transform:translate(-1px,-1px)}.btn:disabled{background:transparent;color:#A8A294;border:1.5px dashed #A8A294;box-shadow:none;cursor:default}
+.btn.red{background:var(--red);border-color:var(--red);box-shadow:4px 4px 0 var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.autopsy{margin-top:22px;border-top:2px dashed var(--ink);padding-top:18px;animation:fadeUp .5s ease both}
+.verdict{font-size:19px;font-weight:800;text-transform:uppercase;margin-bottom:10px;line-height:1.35}.verdict.mid,.verdict.bad{color:var(--red)}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--red);border:1.5px solid var(--red);border-radius:3px;padding:5px 10px;margin:0 6px 12px 0;background:var(--redsoft);transform:rotate(-.6deg)}
+.autopsy p{font-family:var(--sans);font-size:15px;line-height:1.65;color:#33312B;margin-bottom:12px}
+.insight{border:1.5px dashed var(--ink);background:#fff;padding:14px 16px;font-family:var(--sans);font-size:14.5px;line-height:1.65;border-radius:3px}.insight b{color:var(--red)}
+/* simulator */
+.simgrid{display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start}
+.products{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0 18px}
+.prod{cursor:pointer;background:#fff;border:1.5px solid var(--ink);border-radius:4px;padding:12px 8px;text-align:center;font-family:var(--mono)}
+.prod:hover{box-shadow:3px 3px 0 var(--red);transform:translateY(-2px)}.prod .e{font-size:24px;display:block}.prod b{display:block;font-size:12.5px;margin:5px 0 2px}.prod span{color:var(--red);font-weight:800;font-size:13px}
+.basket{display:flex;flex-wrap:wrap;gap:8px;min-height:42px}
+.bitem{display:flex;align-items:center;gap:7px;background:#EFE9DA;border:1.5px solid var(--ink);border-radius:999px;padding:6px 8px 6px 13px;font-size:13px;font-weight:700}
+.bitem button{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--ink);background:#fff;cursor:pointer;font-weight:800}
+input[type=range]{width:100%;accent-color:var(--red);height:30px;cursor:pointer}
+.rulelist{display:grid;gap:9px;margin-top:10px}
+.rule{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--ink);border-radius:4px;padding:11px 13px;cursor:grab}
+.rule.drag{opacity:.45}.rule .grip{color:var(--muted);font-size:18px}.rule .lab{flex:1;font-family:var(--sans);font-size:14px}.rule .lab b{font-family:var(--mono)}
+.rule .ord{background:var(--red);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-weight:800;flex:none}
+.rule button{width:30px;height:30px;border:1.5px solid var(--ink);background:#fff;border-radius:3px;cursor:pointer;font-weight:800}
+.barwrap{height:18px;background:rgba(0,0,0,.09);border-radius:999px;overflow:hidden;margin:10px 0 6px;border:1px solid #D8D2C0}
+.barfill{height:100%;width:0;border-radius:999px;background:repeating-linear-gradient(45deg,var(--red) 0 10px,#E0453A 10px 20px);transition:width .55s cubic-bezier(.2,.9,.3,1.15)}
+.bigpay{font-size:30px;font-weight:800;color:var(--red)}
+/* map */
+.heat{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:16px 0}
+.tile{position:relative;overflow:hidden;border:1.5px solid var(--ink);border-radius:5px;background:#fff;padding:15px;min-height:148px;cursor:pointer;text-align:left;font-family:inherit;width:100%}
+.tile .fill{position:absolute;left:0;right:0;bottom:0;height:0;transition:height 1s cubic-bezier(.2,.9,.3,1);opacity:.28}
+.tile>*{position:relative}.tile .name{font-weight:800;text-transform:uppercase;font-size:14px;line-height:1.35}
+.tile .desc{font-family:var(--sans);color:#55524A;font-size:13px;line-height:1.5;margin-top:6px}
+.tile .pct{font-size:28px;font-weight:800;margin-top:10px}.tile .state{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-family:var(--sans);font-size:12.5px;color:var(--muted)}
+.sw{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.nextbox{border:2px dashed var(--red);background:var(--redsoft);border-radius:5px;padding:17px 19px;font-family:var(--sans);line-height:1.65;margin-top:16px}
+.nextbox b{color:var(--red)}
+/* teacher flip card */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0}
+.controls label{font:700 11.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+select{display:block;margin-top:6px;font:700 14px var(--mono);padding:11px;border:1.5px solid var(--ink);border-radius:3px;background:#fff;max-width:100%}
+.flip{perspective:1200px;margin-top:18px}.flipinner{position:relative;transition:transform .65s cubic-bezier(.3,.8,.3,1);transform-style:preserve-3d;min-height:300px}
+.flip.flipped .flipinner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:2px dashed var(--ink);border-radius:6px;padding:24px;overflow:auto}
+.face.back{transform:rotateY(180deg);background:#161616;color:#FDFCF6;border-color:#161616}
+.face h4{font-size:19px;line-height:1.4;margin-bottom:12px}.face p,.face li{font-family:var(--sans);line-height:1.65;font-size:15px}
+.face ul{margin-left:20px}.face .ans{color:#3DFFA8;font-weight:800;font-size:20px}
+footer{color:var(--muted);font-family:var(--sans);font-size:12.5px;line-height:1.65;margin-top:30px;padding-top:17px;border-top:2px dashed var(--ink);text-align:center}
+footer::after{content:"";display:block;width:220px;max-width:70%;height:48px;margin:18px auto 2px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px),repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 9px),repeating-linear-gradient(90deg,transparent 0 3px,var(--ink) 3px 7px,transparent 7px 13px);background-blend-mode:multiply}
+#tourBar{position:fixed;left:50%;transform:translateX(-50%) translateY(150%);bottom:16px;z-index:9999;width:min(640px,92vw);background:#10151D;color:#fff;border-radius:18px;padding:16px 20px;box-shadow:0 18px 50px rgba(0,0,0,.45);transition:transform .35s;font-family:var(--sans)}
+#tourBar.show{transform:translateX(-50%)}#tourBar .ts{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8FD8FF;font-weight:800}
+#tourBar .tt{font-size:16px;line-height:1.5;margin:5px 0 12px}
+#tourBar button{border:0;border-radius:999px;padding:9px 17px;font-weight:800;cursor:pointer;margin-right:7px}
+#tourNext{background:#3DFFA8;color:#06281A}#tourBack{background:#2A3444;color:#fff}#tourSkip{background:transparent;color:#9FB0C3}
+.tour-hl{outline:4px solid #3DFFA8!important;outline-offset:5px;border-radius:8px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:none}}
+@keyframes printLine{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.93)}70%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes stampSlam{0%{transform:rotate(-6deg) scale(2.5);opacity:0}60%{transform:rotate(-6deg) scale(.92);opacity:1}100%{transform:rotate(-6deg) scale(1)}}
+@media(max-width:820px){.stage,.simgrid{grid-template-columns:1fr}.panel{order:-1}.heat{grid-template-columns:1fr 1fr}.products{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){body{padding:28px 8px 40px}.wrap{padding:22px 16px 24px}.opts.amounts{grid-template-columns:1fr 1fr}.heat{grid-template-columns:1fr}.tab{flex-basis:calc(50% - 4px)}header{align-items:flex-start}}
+@media print{body{background:#fff;padding:0}.wrap{box-shadow:none;max-width:none}header,.tabs,.anchors,footer,#tourBar,.controls,.noprint{display:none!important}.view{display:none!important}#view-teacher{display:block!important}.flipinner{transform:none!important;min-height:0}.face{position:static;backface-visibility:visible;margin-bottom:16px}.face.back{transform:none;background:#fff;color:#000}}
+</style></head><body>
 <div class="wrap">
-  <header>
-    <div class="kicker">Receipt School · Interactive Demo</div>
-    <h1>Decode the discount.<br><span class="accent">Master the math.</span></h1>
-    <p class="tagline">Anyone can get the right answer. This demo checks something harder:
-      <b>whether you understand why.</b> Predict the total, say your reason — then we open the receipt.</p>
-  </header>
+<header>
+ <div><span class="kicker">Receipt School · Play first</span>
+ <h1>Decode the discount.<br><span class="a">Master the math.</span></h1>
+ <p class="tag">No lecture first. <b>Predict the receipt below</b> — then we diagnose <b>why</b> you chose it.</p></div>
+ <button type="button" id="tourBtn">▶ 60-second judge tour</button>
+</header>
+<div class="anchors">
+ <span class="anchor"><b>18%</b> of 15-year-olds below baseline financial literacy (OECD PISA 2022)</span>
+ <span class="anchor"><b>64%</b> of low performers still think they manage money well</span>
+ <span class="anchor"><b>59%</b> added successive discounts; only <b>26%</b> got it right (Chen &amp; Rao, 2007)</span>
+</div>
+<nav class="tabs" id="tabs" aria-label="Receipt School sections">
+ <button type="button" class="tab on" data-tab="diagnose">1 · Diagnose<small>Predict + say why</small></button>
+ <button type="button" class="tab" data-tab="simulator">2 · Simulator<small>Build &amp; reorder rules</small></button>
+ <button type="button" class="tab" data-tab="map">3 · Map<small>Mastery heatmap</small></button>
+ <button type="button" class="tab" data-tab="teacher">4 · Teacher<small>Printable cards</small></button>
+</nav>
 
-  <div class="progress" id="progress"></div>
+<section class="view on" id="view-diagnose">
+ <div class="progress" id="progress"></div>
+ <div class="stage"><div class="receipt" id="receipt"></div><div class="panel" id="panel"></div></div>
+</section>
 
-  <div class="stage">
-    <div class="receipt" id="receipt"></div>
-    <div class="panel" id="panel"></div>
+<section class="view" id="view-simulator">
+ <h3 class="big">Rule-engine simulator — manipulate it, don't memorize it</h3>
+ <p class="scenario">Tap products into the basket, drag the discount rules into a new order (or use ↑ ↓), slide a top-up amount. The receipt reprints line by line, instantly.</p>
+ <div class="simgrid" style="margin-top:16px">
+  <div>
+   <div class="step" style="margin-top:0">Tap to add to basket</div>
+   <div class="products" id="products"></div>
+   <div class="step">Your basket</div><div class="basket" id="basket"></div>
+   <div class="step">Top-up item: ¥<span id="topVal">0</span></div>
+   <input type="range" id="topup" min="0" max="200" step="10" value="0" aria-label="Top-up amount in yuan">
+   <div class="step">Discount stacking order — drag to reorder</div>
+   <div class="rulelist" id="rulelist"></div>
+   <p class="scenario" id="simHint" style="margin-top:14px"></p>
   </div>
+  <div class="receipt" id="simReceipt"></div>
+ </div>
+</section>
 
+<section class="view" id="view-map">
+ <h3 class="big">Misconception mastery map</h3>
+ <p class="scenario">Khan-style tiles, filled by evidence — not points. Answer in Diagnose and experiment in the Simulator; tiles grow. Tap a tile for its next move.</p>
+ <div class="heat" id="heat"></div>
+ <div class="legend"><span><span class="sw" style="background:#D92323"></span>Needs work &lt;45%</span><span><span class="sw" style="background:#D98A00"></span>Building 45–74%</span><span><span class="sw" style="background:#1E7A46"></span>Mastered ≥75%</span><span><span class="sw" style="background:#B9B3A2"></span>Not yet tested</span></div>
+ <div class="nextbox" id="nextBox"></div>
+</section>
 
-  <section class="playground" id="playground">
-    <h3>Playground — build your own basket</h3>
-    <p>Drag the basket total. Watch the threshold, the stacking order and the <b>real</b> discount rate move. This is the rule engine, live.</p>
-    <div class="pg-grid">
-      <div>
-        <label><b>Basket subtotal: ¥<span id="pgBasketVal">310</span></b></label>
-        <input type="range" id="pgBasket" min="120" max="600" step="10" value="310">
-        <div class="toggle">
-          <button type="button" id="pgMember" class="on">Member 10% off: ON</button>
-          <button type="button" id="pgCoupon" class="on">¥50 off ¥300: ON</button>
-          <button type="button" id="pgOrder">Order: member first</button>
-        </div>
-        <p id="pgHint" style="font-size:13.5px;color:var(--muted)"></p>
-      </div>
-      <div class="pg-out">
-        You pay <b id="pgPay">¥229</b><br>
-        You save <span id="pgSave">¥81</span> · real rate <span id="pgRate">26.1%</span>
-        <div class="barwrap"><div class="barfill" id="pgBar"></div></div>
-        <span id="pgTrace" style="font-size:13px"></span>
-      </div>
-    </div>
-  </section>
-  <footer>
-    Receipt School turns real retail promotion rules into a diagnostic learning system — no scores, no leaderboard, just misconceptions retired.<br>
-    Disclosure: AI assistants were used to help build this demo, as permitted by the ConstructEd 2026 rules. The promotion mechanics and misconception taxonomy come from five years of building mall promotion and checkout systems.
-  </footer>
+<section class="view" id="view-teacher">
+ <h3 class="big">Teacher practice-card generator</h3>
+ <p class="scenario">Pick a misconception to target. Generate a fresh card from the same rule engine, flip it for the answer key, print just the card.</p>
+ <div class="controls noprint">
+  <label>Target misconception<select id="cardFocus">
+   <option value="threshold">Threshold blindness</option><option value="stacking">Stacking-order error</option>
+   <option value="percent">Percent-as-amount</option><option value="base">Base-price neglect</option>
+   <option value="bogo">BOGO misreading</option><option value="expiry">Expiry-pressure buying</option></select></label>
+  <label>Difficulty<select id="cardDiff"><option value="1">Warm-up</option><option value="2" selected>Core</option><option value="3">Transfer</option></select></label>
+  <button type="button" class="btn" id="cardBtn" style="margin-top:0">Generate card</button>
+  <button type="button" class="btn ghost" id="flipBtn" style="margin-top:0">Flip for answer key</button>
+  <button type="button" class="btn red" id="printBtn" style="margin-top:0">Print card</button>
+ </div>
+ <div class="flip" id="flip"><div class="flipinner" id="printArea">
+  <div class="face" id="cardFront"></div><div class="face back" id="cardBack"></div>
+ </div></div>
+</section>
+
+<footer>Receipt School turns real retail promotion rules into a diagnostic learning system — no scores, no leaderboard, just misconceptions retired.<br>
+Disclosure: AI assistants were used to help build this demo, as permitted by the ConstructEd 2026 rules. Promotion mechanics and the misconception taxonomy come from five years of building mall promotion and checkout systems.</footer>
 </div>
 
+<div id="tourBar"><div class="ts"></div><div class="tt"></div>
+<button type="button" id="tourBack">Back</button><button type="button" id="tourNext">Next →</button><button type="button" id="tourSkip">Skip tour</button></div>
+
 <script>
-const MISCONCEPTIONS = {
-  percent:  {name:"Percent-as-amount",    desc:"Treating a percentage (or a ¥ amount) as if it were the other one."},
-  threshold:{name:"Threshold blindness",  desc:"Ignoring the condition attached to an offer — the minimum spend, the cap, the eligibility line."},
-  stacking: {name:"Stacking-order error", desc:"Assuming discounts combine in the order that suits you, not the order the system applies them."},
-  base:     {name:"Base-price neglect",   desc:"Never asking what the discount actually applies to — which items, which subtotal, which fees."},
-  bogo:     {name:"BOGO misreading",      desc:"Reading “buy one, get one 50% off” as “50% off everything.”"},
-  expiry:   {name:"Expiry-pressure buying",desc:"Letting a deadline, not a need, decide what goes in the basket."}
-};
+var MIS={
+ percent:{name:"Percent-as-amount",desc:"Treating a percentage (or a ¥ amount) as if it were the other one.",next:"Compare ¥50 off with 50% off on the same basket in the Simulator."},
+ threshold:{name:"Threshold blindness",desc:"Ignoring the condition attached to an offer — minimum spend, cap, eligibility line.",next:"Slide the top-up until the coupon switches on, then one step back."},
+ stacking:{name:"Stacking-order error",desc:"Assuming discounts combine in the order that suits you, not the system's order.",next:"Drag the coupon above the member rule and watch the total jump."},
+ base:{name:"Base-price neglect",desc:"Never asking what the discount applies to — which items, subtotal, or fees.",next:"Try the delivery transfer receipt (Diagnose Q3): what is never discounted?"},
+ bogo:{name:"BOGO misreading",desc:"Reading “buy one, get one 50% off” as “50% off everything.”",next:"Generate a BOGO teacher card and price each item separately."},
+ expiry:{name:"Expiry-pressure buying",desc:"Letting a deadline, not a need, decide what goes in the basket.",next:"Generate an expiry card: would you buy it without the countdown?"}};
+var QS=[
+{meta:"Receipt 1 of 3 · Threshold · tap a prediction now",title:"“Spend ¥300, save ¥50.” How much do you pay?",
+ scenario:"Your basket holds everything you came for. The banner wants ¥50 to feel enormous.",
+ anchor:"Anchor: ¥50 off ¥310 is 16.1% — not “about half.”",
+ store:"MALL DEPARTMENT STORE",items:[["Winter jacket","¥210"],["Graphic tee","¥100"]],subtotal:"¥310",
+ rules:"<b>STORE RULE</b> — Spend ¥300 or more in one order, save ¥50. Once per order.",
+ amounts:[{v:"¥155",mis:"percent"},{v:"¥210",mis:"threshold"},{v:"¥260",ok:1},{v:"¥310",mis:"threshold"}],
+ reasons:[{t:"Saving ¥50 is roughly half price.",mis:"percent"},{t:"The basket clears ¥300 once, so ¥50 comes off once.",ok:1},{t:"Each item gets ¥50 off — two items, ¥100 saved.",mis:"threshold"},{t:"The ¥50 is store credit for next time, not today.",mis:"threshold"}],
+ trace:[["Basket subtotal","¥310",""],["Threshold: 310 ≥ 300","✓ passed","trace"],["Promotion (once per order)","−¥50","promo"],["YOU PAY","¥260","total"]],
+ autopsy:"The rule fired exactly once: ¥310 cleared the ¥300 line, so one ¥50 came off. Nothing repeats per item, and nothing is deferred.",
+ insight:"<b>Decode it:</b> ¥50 off ¥310 is a <b>16.1% discount</b>. It is only a saving because you wanted ¥300 of goods anyway — add a ¥40 item you don't need to cross the line and the “saving” starts costing you."},
+{meta:"Receipt 2 of 3 · Stacking order",title:"Member discount <i>and</i> a coupon. How much do you pay?",
+ scenario:"Two discounts in your pocket. The checkout system has its own opinion about order — and eligibility.",
+ anchor:"Anchor: 59% of university students simply added successive discounts (Chen & Rao, 2007).",
+ store:"SPORTS OUTLET · MEMBER CHECKOUT",items:[["Running shoes","¥180"]],subtotal:"¥180",
+ rules:"<b>STORE RULES</b> — Members get 20% off, applied first. Coupon: ¥30 off when the <b>post-member</b> subtotal is ¥150 or more.",
+ amounts:[{v:"¥114",mis:"threshold"},{v:"¥120",mis:"stacking"},{v:"¥144",ok:1},{v:"¥150",mis:"base"}],
+ reasons:[{t:"Coupon first (¥180 − ¥30), then 20% off what's left.",mis:"stacking"},{t:"Member first: ¥144 — below the coupon's ¥150 line, so it can't apply.",ok:1},{t:"Both discounts always stack; that's what coupons are for.",mis:"threshold"},{t:"Only the single biggest discount counts, so just the ¥30 coupon.",mis:"base"}],
+ trace:[["Basket subtotal","¥180",""],["Member 20% off","−¥36","promo"],["Post-member subtotal","¥144",""],["Coupon: 144 ≥ 150?","✗ not eligible","trace bad"],["YOU PAY","¥144","total"]],
+ autopsy:"The member discount moves the ground the coupon stands on. ¥180 becomes ¥144, the ¥150 line is out of reach, and the coupon dies quietly.",
+ insight:"<b>Decode it:</b> order is a rule, not a preference. Add an ¥8 item you need: ¥188 → member ¥150.40 → coupon unlocks → pay <b>¥120.40</b>. Reading the trace turns a dead coupon into a decision."},
+{meta:"Receipt 3 of 3 · Transfer check — new scene, same structure",title:"Food delivery, 30% off. How much do you pay?",
+ scenario:"No mall, no coupon wallet — just dinner. If the structure travels, you don't need to have seen this offer.",
+ anchor:"Anchor: 18% of 15-year-olds are below baseline financial literacy (OECD PISA 2022) — transfer is the test.",
+ store:"NOODLE HOUSE · DELIVERY APP",items:[["Beef noodles","¥52"],["Dumplings","¥34"],["Delivery fee","¥6"]],subtotal:"¥92",
+ rules:"<b>APP RULE</b> — 30% off the <b>food subtotal</b>, capped at ¥20. Delivery fee is never discounted.",
+ amounts:[{v:"¥64.40",mis:"base"},{v:"¥66.20",mis:"threshold"},{v:"¥72",ok:1},{v:"¥86",mis:"base"}],
+ reasons:[{t:"30% off means 30% off the whole bill, delivery included.",mis:"base"},{t:"30% of ¥86 is ¥25.80, capped to ¥20 — and the ¥6 fee stays.",ok:1},{t:"The cap is fine print; the full 30% applies.",mis:"threshold"},{t:"Once a discount applies, delivery becomes free too.",mis:"base"}],
+ trace:[["Food subtotal","¥86",""],["30% of food","¥25.80",""],["Cap: min(25.80, 20)","−¥20","promo"],["Delivery fee (not discounted)","+¥6",""],["YOU PAY","¥72","total"]],
+ autopsy:"Two quiet rules did the work: the base is food only, and the ¥20 cap trims the headline 30% before it reaches your bill.",
+ insight:"<b>Decode it:</b> “30% off” here is ¥20 off ¥92 — about <b>21.7%</b>. Headlines describe the rule; caps and bases decide the receipt."}];
 
-const QUESTIONS = [
-{
-  meta:"Question 1 of 3 · The threshold",
-  title:"“Spend ¥300, save ¥50.” How much do you pay?",
-  scenario:"Your basket already holds everything you came for. The store banner is doing its best to make ¥50 feel enormous.",
-  store:"MALL DEPARTMENT STORE",
-  items:[["Winter jacket","¥210"],["Graphic tee","¥100"]],
-  subtotal:"¥310",
-  rules:"<b>STORE RULE</b> — Spend ¥300 or more in one order, save ¥50. Once per order.",
-  amounts:[
-    {v:"¥155", ok:false, mis:"percent"},
-    {v:"¥210", ok:false, mis:"threshold"},
-    {v:"¥260", ok:true},
-    {v:"¥310", ok:false, mis:"threshold"}
-  ],
-  reasons:[
-    {t:"Saving ¥50 is roughly half price.", ok:false, mis:"percent"},
-    {t:"The basket clears ¥300 once, so ¥50 comes off once.", ok:true},
-    {t:"Each item gets ¥50 off — two items, ¥100 saved.", ok:false, mis:"threshold"},
-    {t:"The ¥50 is store credit for next time, not today.", ok:false, mis:"threshold"}
-  ],
-  trace:[
-    ["Basket subtotal","¥310",""],
-    ["Threshold: 310 ≥ 300","✓ passed","trace"],
-    ["Promotion (once per order)","−¥50","promo"],
-    ["YOU PAY","¥260","total"]
-  ],
-  autopsy:"The rule fired exactly once: your ¥310 basket cleared the ¥300 line, so one ¥50 came off. Nothing about the offer repeats per item, and nothing is deferred to a future visit.",
-  insight:"<b>Decode it:</b> ¥50 off ¥310 is a <b>16.1% discount</b> — respectable, but nowhere near “half price.” And it is only a saving at all because you wanted ¥300 of goods anyway. The moment you add a ¥40 item you don't need just to cross the line, the “saving” starts costing you money."
-},
-{
-  meta:"Question 2 of 3 · The stacking order",
-  title:"Member discount <i>and</i> a coupon. How much do you pay?",
-  scenario:"You have two discounts in your pocket and every instinct says they stack. The checkout system has its own opinion about the order — and about who is eligible.",
-  store:"SPORTS OUTLET · MEMBER CHECKOUT",
-  items:[["Running shoes","¥180"]],
-  subtotal:"¥180",
-  rules:"<b>STORE RULES</b> — Members get 20% off, applied first at checkout. Coupon: ¥30 off when the <b>post-member-discount</b> subtotal is ¥150 or more.",
-  amounts:[
-    {v:"¥114", ok:false, mis:"threshold"},
-    {v:"¥120", ok:false, mis:"stacking"},
-    {v:"¥144", ok:true},
-    {v:"¥150", ok:false, mis:"base"}
-  ],
-  reasons:[
-    {t:"Coupon first (¥180 − ¥30), then 20% off what's left.", ok:false, mis:"stacking"},
-    {t:"Member discount lands first: ¥144 — below the coupon's ¥150 line, so the coupon can't apply.", ok:true},
-    {t:"Both discounts always stack; that's what coupons are for.", ok:false, mis:"threshold"},
-    {t:"Only the single biggest discount counts, so just the ¥30 coupon.", ok:false, mis:"base"}
-  ],
-  trace:[
-    ["Basket subtotal","¥180",""],
-    ["Member 20% off","−¥36","promo"],
-    ["Post-member subtotal","¥144",""],
-    ["Coupon: 144 ≥ 150?","✗ not eligible","trace bad"],
-    ["YOU PAY","¥144","total"]
-  ],
-  autopsy:"The member discount is not a bonus on top — it moves the ground the coupon stands on. ¥180 becomes ¥144, the ¥150 eligibility line is suddenly out of reach, and the coupon dies quietly. Applying the coupon first (¥120) or stacking both anyway (¥114) are the two answers the banner wants you to believe.",
-  insight:"<b>Decode it:</b> order is a rule, not a preference. Here is the part worth knowing: adding an ¥8 item you actually need lifts the basket to ¥188 → member price ¥150.40 → coupon unlocks → you pay <b>¥120.40</b>. Reading the rule trace turns a dead coupon into a decision."
-},
-{
-  meta:"Question 3 of 3 · Transfer check — new scene, same structure",
-  title:"Food delivery, 30% off. How much do you pay?",
-  scenario:"No mall, no coupon wallet — just dinner. If the structure you learned travels, you don't need to have seen this offer before.",
-  store:"NOODLE HOUSE · DELIVERY APP",
-  items:[["Beef noodles","¥52"],["Dumplings","¥34"],["Delivery fee","¥6"]],
-  subtotal:"¥92",
-  rules:"<b>APP RULE</b> — 30% off the <b>food subtotal</b>, discount capped at ¥20. Delivery fee is never discounted.",
-  amounts:[
-    {v:"¥64.40", ok:false, mis:"base"},
-    {v:"¥66.20", ok:false, mis:"threshold"},
-    {v:"¥72", ok:true},
-    {v:"¥86", ok:false, mis:"base"}
-  ],
-  reasons:[
-    {t:"30% off means 30% off the whole bill, delivery included.", ok:false, mis:"base"},
-    {t:"30% of ¥86 is ¥25.80, but the cap cuts it to ¥20 — and the ¥6 delivery fee stays.", ok:true},
-    {t:"The cap is fine print; the full 30% applies.", ok:false, mis:"threshold"},
-    {t:"Once a discount applies, delivery becomes free too.", ok:false, mis:"base"}
-  ],
-  trace:[
-    ["Food subtotal","¥86",""],
-    ["30% of food","¥25.80",""],
-    ["Cap check: min(25.80, 20)","−¥20","promo"],
-    ["Delivery fee (not discounted)","+¥6",""],
-    ["YOU PAY","¥72","total"]
-  ],
-  autopsy:"Two quiet rules did the work: the discount base is the food subtotal only — the delivery fee was never in play — and the ¥20 cap trims the headline 30% down before it reaches your bill. ¥64.40 discounts things that were never discountable; ¥66.20 forgets the cap exists.",
-  insight:"<b>Decode it:</b> “30% off” on this order is really ¥20 off ¥92 — about <b>21.7%</b>. Headline percentages describe the rule; caps and bases decide the receipt. Same structure as the mall, different costume: that is what transfer looks like."
+var idx=0,selA=null,selR=null,revealed=false,results=[];
+var mastery={percent:null,threshold:null,stacking:null,base:null,bogo:null,expiry:null};
+function $(id){return document.getElementById(id)}
+function esc(s){return s.replace(/&/g,"&amp;")}
+function money(n){return "¥"+(Math.round(n*100)/100).toFixed(Number.isInteger(Math.round(n*100)/100)?0:2)}
+
+/* tabs */
+function showTab(name){
+ document.querySelectorAll(".tab").forEach(function(t){t.classList.toggle("on",t.dataset.tab===name)});
+ document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("on",v.id==="view-"+name)});
+ if(name==="map")renderMap();
 }
-];
+document.querySelectorAll(".tab").forEach(function(t){t.onclick=function(){showTab(t.dataset.tab)}});
 
-let idx = 0, selAmount = null, selReason = null, revealed = false;
-const results = []; // {amountOk, reasonOk, spotted:[misKeys]}
-
-const $ = id => document.getElementById(id);
-const esc = s => s.replace(/&/g,"&amp;");
-
+/* diagnose */
 function renderProgress(){
-  const labels = ["1 · Threshold","2 · Stacking","3 · Transfer","Misconception map"];
-  $("progress").innerHTML = labels.map((l,i)=>{
-    const cls = i < idx ? "done" : (i === idx ? "on" : "");
-    return `<button type="button" class="${cls}" onclick="goTab(${i})" title="Jump to ${l}">${l}</button>`;
-  }).join("");
+ var labels=["1 · Threshold","2 · Stacking","3 · Transfer","Map →"];
+ $("progress").innerHTML=labels.map(function(l,i){
+  var cls=i<idx?"done":(i===idx?"on":"");
+  return '<button type="button" class="'+cls+'" data-q="'+i+'">'+l+'</button>'}).join("");
+ $("progress").querySelectorAll("button").forEach(function(b){b.onclick=function(){
+  var i=+b.dataset.q; if(i<3){idx=i;selA=selR=null;revealed=false;renderQ()}else showTab("map")}});
 }
-
-function renderReceipt(q, showTrace){
-  const rows = q.items.map(([n,v]) =>
-    `<div class="rrow"><span>${n}</span><span class="dots"></span><span>${v}</span></div>`).join("");
-  let body = `<h2>Receipt</h2><div class="store">${q.store}</div>${rows}
-    <div class="rrow total"><span>SUBTOTAL</span><span>${q.subtotal}</span></div>
-    <div class="rules">${q.rules}</div>`;
-  if(showTrace){
-    body += `<div style="margin-top:16px;border-top:2px dashed var(--ink);padding-top:10px">` +
-      q.trace.map(([n,v,cls]) =>
-        `<div class="rrow ${cls}"><span>${n}</span><span class="dots"></span><span>${v}</span></div>`).join("") +
-      `</div><div class="stamp show">Decoded</div>`;
-  }
-  $("receipt").innerHTML = body;
+function renderReceipt(q){
+ var h="<h2>Receipt</h2><div class='store'>"+q.store+"</div>";
+ q.items.forEach(function(it,i){h+="<div class='rrow' style='animation-delay:"+(i*0.09)+"s'><span>"+it[0]+"</span><span class='dots'></span><span>"+it[1]+"</span></div>"});
+ h+="<div class='rrow total'><span>SUBTOTAL</span><span>"+q.subtotal+"</span></div><div class='rules'>"+q.rules+"</div>";
+ if(revealed){
+  h+="<div style='margin-top:15px;border-top:2px dashed var(--ink);padding-top:9px'>";
+  q.trace.forEach(function(r,i){h+="<div class='rrow "+r[2]+"' style='animation-delay:"+(i*0.16)+"s'><span>"+r[0]+"</span><span class='dots'></span><span>"+r[1]+"</span></div>"});
+  h+="</div><div class='stamp show'>Decoded ✓</div>";
+ }
+ $("receipt").innerHTML=h;
 }
-
-function optBtn(kind, i, label){
-  const sel = (kind==="amount" ? selAmount : selReason) === i;
-  let cls = "opt" + (sel ? " sel" : "");
-  if(revealed){
-    const opt = kind==="amount" ? QUESTIONS[idx].amounts[i] : QUESTIONS[idx].reasons[i];
-    if(opt.ok) cls += " reveal-correct";
-    else if(sel) cls += " reveal-wrong";
-  }
-  let tag = "";
-  if(revealed){
-    const opt = kind==="amount" ? QUESTIONS[idx].amounts[i] : QUESTIONS[idx].reasons[i];
-    if(opt.ok) tag = kind==="amount" ? " ✓" : "  ✓ correct reason";
-    if(sel && !opt.ok) tag = kind==="amount" ? " ✗" : "  ✗ your pick";
-    if(sel && opt.ok && kind!=="amount") tag += " · your pick";
-  }
-  return `<button class="${cls}" ${revealed?"disabled":""} onclick="pick('${kind}',${i})">${label}${tag}</button>`;
+function optBtn(kind,i,label){
+ var sel=(kind==="a"?selA:selR)===i,cls="opt"+(sel?" sel":""),tag="";
+ if(revealed){var o=kind==="a"?QS[idx].amounts[i]:QS[idx].reasons[i];
+  if(o.ok){cls+=" ok";tag=kind==="a"?" ✓":" ✓ correct reason"}else if(sel){cls+=" wrong";tag=kind==="a"?" ✗":" ✗ your pick"}
+  if(sel&&o.ok&&kind!=="a")tag+=" · your pick"}
+ return '<button type="button" class="'+cls+'" data-kind="'+kind+'" data-i="'+i+'" '+(revealed?"disabled":"")+'>'+label+tag+"</button>";
 }
-
-function renderQuestion(){
-  const q = QUESTIONS[idx];
-  renderProgress();
-  renderReceipt(q, revealed);
-  let html = `<div class="qmeta">${q.meta}</div><h3>${q.title}</h3><p class="scenario">${q.scenario}</p>`;
-  html += `<div class="step">Step 1 — Predict what you pay</div><div class="opts amounts">` +
-    q.amounts.map((a,i)=>optBtn("amount",i,a.v)).join("") + `</div>`;
-  html += `<div class="step">Step 2 — Say why</div><div class="opts">` +
-    q.reasons.map((r,i)=>optBtn("reason",i,esc(r.t))).join("") + `</div>`;
-  if(!revealed){
-    const ready = selAmount!==null && selReason!==null;
-    html += `<button class="btn" ${ready?"":"disabled"} onclick="reveal()">Open the receipt</button>`;
-  } else {
-    html += autopsyHTML(q);
-    const last = idx === QUESTIONS.length-1;
-    html += `<button class="btn" onclick="next()">${last ? "See my misconception map" : "Next receipt →"}</button>`;
-  }
-  $("panel").innerHTML = html;
+function renderQ(){
+ var q=QS[idx];renderProgress();renderReceipt(q);
+ var h="<div class='qmeta'>"+q.meta+"</div><h3>"+q.title+"</h3><p class='scenario'>"+q.scenario+"</p>";
+ h+="<p class='scenario' style='margin-top:8px'><span class='anchor'>"+q.anchor+"</span></p>";
+ h+="<div class='step'>Step 1 — Predict what you pay (tap one)</div><div class='opts amounts'>"+
+   q.amounts.map(function(a,i){return optBtn("a",i,a.v)}).join("")+"</div>";
+ h+="<div class='step'>Step 2 — Say why</div><div class='opts'>"+
+   q.reasons.map(function(r,i){return optBtn("r",i,esc(r.t))}).join("")+"</div>";
+ if(!revealed){
+  h+='<button type="button" class="btn" id="revealBtn" '+((selA!==null&&selR!==null)?"":"disabled")+'>Open the receipt →</button>';
+ }else{
+  var a=q.amounts[selA],r=q.reasons[selR],spotted=[];
+  if(!a.ok&&a.mis)spotted.push(a.mis); if(!r.ok&&r.mis&&spotted.indexOf(r.mis)<0)spotted.push(r.mis);
+  var verdict=a.ok&&r.ok?"Clean decode — right answer, right reason.":a.ok?"Right answer. Wrong understanding.":r.ok?"Sound reasoning, slipped on the rules.":"The banner got you. Here's the autopsy.";
+  h+="<div class='autopsy'><div class='verdict "+(a.ok&&r.ok?"good":a.ok||r.ok?"mid":"bad")+"'>"+verdict+"</div>";
+  h+=spotted.map(function(k){return "<span class='chip'>Spotted: "+MIS[k].name+"</span>"}).join("");
+  h+="<p>"+q.autopsy+"</p><div class='insight'>"+q.insight+"</div></div>";
+  h+='<button type="button" class="btn" id="nextBtn">'+(idx===2?"See my mastery map →":"Next receipt →")+"</button> ";
+  h+='<button type="button" class="btn ghost" id="simBtn">Try it in the Simulator</button>';
+ }
+ $("panel").innerHTML=h;
+ $("panel").querySelectorAll(".opt").forEach(function(b){b.onclick=function(){
+  if(b.dataset.kind==="a")selA=+b.dataset.i;else selR=+b.dataset.i;renderQ()}});
+ var rb=$("revealBtn"); if(rb)rb.onclick=reveal;
+ var nb=$("nextBtn"); if(nb)nb.onclick=function(){
+  if(idx<2){idx++;selA=selR=null;revealed=false;renderQ()}else showTab("map")};
+ var sb=$("simBtn"); if(sb)sb.onclick=function(){showTab("simulator")};
 }
-
-function autopsyHTML(q){
-  const a = q.amounts[selAmount], r = q.reasons[selReason];
-  let verdict, cls, chips = "";
-  const spotted = [];
-  if(!a.ok && a.mis) spotted.push(a.mis);
-  if(!r.ok && r.mis && !spotted.includes(r.mis)) spotted.push(r.mis);
-  if(a.ok && r.ok){
-    verdict = "Clean decode — right answer, right reason."; cls = "good";
-  } else if(a.ok && !r.ok){
-    verdict = "Right answer. Wrong understanding."; cls = "mid";
-  } else if(!a.ok && r.ok){
-    verdict = "Sound reasoning, slipped arithmetic of the rules."; cls = "mid";
-  } else {
-    verdict = "The banner got you. Here's the autopsy."; cls = "bad";
-  }
-  if(spotted.length){
-    chips = spotted.map(k=>`<span class="miscon">Misconception spotted: ${MISCONCEPTIONS[k].name}</span>`).join(" ");
-  }
-  return `<div class="autopsy show"><div class="verdict ${cls}">${verdict}</div>${chips}
-    <p>${q.autopsy}</p><div class="insight">${q.insight}</div></div>`;
-}
-
-function pick(kind, i){
-  if(kind==="amount") selAmount = i; else selReason = i;
-  renderQuestion();
-}
-
 function reveal(){
-  revealed = true;
-  const q = QUESTIONS[idx];
-  const a = q.amounts[selAmount], r = q.reasons[selReason];
-  const spotted = [];
-  if(!a.ok && a.mis) spotted.push(a.mis);
-  if(!r.ok && r.mis && !spotted.includes(r.mis)) spotted.push(r.mis);
-  results[idx] = {amountOk:a.ok, reasonOk:r.ok, spotted};
-  renderQuestion();
+ revealed=true;var q=QS[idx],a=q.amounts[selA],r=q.reasons[selR],spotted=[];
+ if(!a.ok&&a.mis)spotted.push(a.mis); if(!r.ok&&r.mis&&spotted.indexOf(r.mis)<0)spotted.push(r.mis);
+ results[idx]={aOk:!!a.ok,rOk:!!r.ok,spotted:spotted};
+ ["percent","threshold","stacking","base"].forEach(function(k){
+  var tested=q.amounts.concat(q.reasons).some(function(o){return o.mis===k});
+  if(!tested)return;
+  var score=spotted.indexOf(k)>=0?35:88;
+  mastery[k]=mastery[k]===null?score:Math.round((mastery[k]+score)/2);
+ });
+ renderQ();
 }
 
-function next(){
-  idx++; selAmount = null; selReason = null; revealed = false;
-  if(idx < QUESTIONS.length) renderQuestion(); else renderFinal();
+/* simulator */
+var PRODUCTS=[["🧥","Winter jacket",210],["👕","Graphic tee",100],["👟","Running shoes",180],["🎧","Headphones",260],["🍜","Beef noodles",52],["🥟","Dumplings",34],["☕","Enamel mug",60],["📓","Notebook",40]];
+var basket={0:1,1:1};
+var rules=[{id:"member",label:"<b>Member 10% off</b> — percent of running total"},
+ {id:"coupon",label:"<b>¥50 off ¥300</b> — only if running total ≥ ¥300"},
+ {id:"extra",label:"<b>Extra 5% off</b> — capped at ¥20"}];
+var simExplored=false;
+function renderProducts(){
+ $("products").innerHTML=PRODUCTS.map(function(p,i){
+  return '<button type="button" class="prod" data-p="'+i+'"><span class="e">'+p[0]+"</span><b>"+p[1]+"</b><span>¥"+p[2]+" +</span></button>"}).join("");
+ $("products").querySelectorAll(".prod").forEach(function(b){b.onclick=function(){
+  var i=b.dataset.p;basket[i]=(basket[i]||0)+1;renderSim()}});
+}
+function renderBasket(){
+ var keys=Object.keys(basket).filter(function(k){return basket[k]>0});
+ $("basket").innerHTML=keys.length?keys.map(function(k){
+  return "<span class='bitem'>"+PRODUCTS[k][1]+" ×"+basket[k]+
+  ' <button type="button" data-dec="'+k+'" aria-label="Remove one">−</button><button type="button" data-inc="'+k+'" aria-label="Add one">+</button></span>'}).join("")
+  :"<span class='scenario'>Basket is empty — tap a product above.</span>";
+ $("basket").querySelectorAll("[data-inc]").forEach(function(b){b.onclick=function(){basket[b.dataset.inc]++;renderSim()}});
+ $("basket").querySelectorAll("[data-dec]").forEach(function(b){b.onclick=function(){basket[b.dataset.dec]--;renderSim()}});
+}
+function renderRules(){
+ $("rulelist").innerHTML=rules.map(function(r,i){
+  return '<div class="rule" draggable="true" data-r="'+i+'"><span class="grip">⠿</span><span class="ord">'+(i+1)+
+  '</span><span class="lab">'+r.label+'</span><button type="button" data-up="'+i+'" aria-label="Move up">↑</button><button type="button" data-down="'+i+'" aria-label="Move down">↓</button></div>'}).join("");
+ function move(i,d){var j=i+d;if(j<0||j>=rules.length)return;var t=rules[i];rules[i]=rules[j];rules[j]=t;simExplored=true;bumpSim();renderSim()}
+ $("rulelist").querySelectorAll("[data-up]").forEach(function(b){b.onclick=function(){move(+b.dataset.up,-1)}});
+ $("rulelist").querySelectorAll("[data-down]").forEach(function(b){b.onclick=function(){move(+b.dataset.down,1)}});
+ var dragI=null;
+ $("rulelist").querySelectorAll(".rule").forEach(function(el){
+  el.addEventListener("dragstart",function(){dragI=+el.dataset.r;el.classList.add("drag")});
+  el.addEventListener("dragend",function(){el.classList.remove("drag")});
+  el.addEventListener("dragover",function(e){e.preventDefault()});
+  el.addEventListener("drop",function(e){e.preventDefault();var j=+el.dataset.r;
+   if(dragI===null||dragI===j)return;var m=rules.splice(dragI,1)[0];rules.splice(j,0,m);
+   simExplored=true;bumpSim();renderSim()});
+ });
+}
+function bumpSim(){["stacking","threshold"].forEach(function(k){
+ mastery[k]=mastery[k]===null?55:Math.min(95,mastery[k]+6)})}
+function renderSim(){
+ renderBasket();renderRules();
+ var top=+$("topup").value;$("topVal").textContent=top;
+ var sub=top,lines=[];
+ Object.keys(basket).forEach(function(k){if(basket[k]>0){var amt=PRODUCTS[k][2]*basket[k];sub+=amt;
+  lines.push([PRODUCTS[k][1]+" ×"+basket[k],"¥"+amt,""])}});
+ if(top>0)lines.push(["Top-up item","¥"+top,""]);
+ var run=sub,trace=[];
+ rules.forEach(function(r){
+  if(r.id==="member"){var d=run*0.10;run-=d;trace.push(["Member 10% off","−"+money(d),"promo"])}
+  else if(r.id==="coupon"){
+   if(run>=300){run-=50;trace.push(["Coupon ¥50 (≥¥300 ✓)","−¥50","promo"])}
+   else trace.push(["Coupon: "+money(run)+" < ¥300","✗ missed","trace bad"])}
+  else{var d2=Math.min(run*0.05,20);run-=d2;trace.push(["Extra 5% (cap ¥20)","−"+money(d2),"promo"])}
+ });
+ var save=sub-run,rate=sub>0?save/sub*100:0;
+ var h="<h2>Live receipt</h2><div class='store'>RULE ENGINE · REPRINTS AS YOU PLAY</div>";
+ if(!lines.length)h+="<div class='rrow'><span>(empty basket)</span><span>¥0</span></div>";
+ lines.forEach(function(l,i){h+="<div class='rrow' style='animation-delay:"+(i*0.07)+"s'><span>"+l[0]+"</span><span class='dots'></span><span>"+l[1]+"</span></div>"});
+ h+="<div class='rrow'><span>SUBTOTAL</span><span class='dots'></span><span>"+money(sub)+"</span></div>";
+ trace.forEach(function(l,i){h+="<div class='rrow "+l[2]+"' style='animation-delay:"+(0.1+i*0.13)+"s'><span>"+l[0]+"</span><span class='dots'></span><span>"+l[1]+"</span></div>"});
+ h+="<div class='rrow total'><span>YOU PAY</span><span>"+money(run)+"</span></div>";
+ h+="<p style='font-family:var(--sans);margin-top:14px'>You save <b>"+money(save)+"</b> · real discount rate</p>";
+ h+="<div class='bigpay'>"+rate.toFixed(1)+"%</div><div class='barwrap'><div class='barfill' id='rateBar'></div></div>";
+ h+="<p style='font-family:var(--sans);font-size:12.5px;color:var(--muted)'>Bar scaled to a 40% ceiling. Headline rates lie; this one is computed.</p>";
+ if(simExplored)h+="<div class='stamp show'>Order matters</div>";
+ $("simReceipt").innerHTML=h;
+ requestAnimationFrame(function(){var b=$("rateBar");if(b)b.style.width=Math.min(100,rate/40*100)+"%"});
+ var couponMissed=trace.some(function(t){return t[1].indexOf("missed")>=0});
+ $("simHint").innerHTML=couponMissed
+  ?"💡 <b>Coupon missed.</b> The threshold is checked on the <b>running</b> total at the coupon's turn. Drag the coupon to position 1, or slide the top-up up — which rescue is cheaper?"
+  :"✅ <b>Coupon fired.</b> Now drag the member rule above it — does the coupon survive? That flip is the stacking-order misconception, live.";
+}
+$("topup").addEventListener("input",renderSim);
+
+/* map */
+function renderMap(){
+ var keys=Object.keys(MIS);
+ $("heat").innerHTML=keys.map(function(k){
+  var v=mastery[k],color=v===null?"#B9B3A2":v<45?"#D92323":v<75?"#D98A00":"#1E7A46";
+  var state=v===null?"○ Not yet tested":v<45?"● Needs work":v<75?"◐ Building":"✓ Mastered";
+  return '<button type="button" class="tile" data-k="'+k+'"><span class="fill" data-h="'+(v||8)+'" style="background:'+color+'"></span>'+
+  '<span class="name">'+MIS[k].name+'</span><span class="desc" style="display:block">'+MIS[k].desc+"</span>"+
+  '<span class="pct" style="display:block;color:'+color+'">'+(v===null?"—":v+"%")+'</span><span class="state" style="color:'+color+'">'+state+"</span></button>"}).join("");
+ requestAnimationFrame(function(){document.querySelectorAll(".tile .fill").forEach(function(f){
+  f.style.height=f.dataset.h+"%"})});
+ $("heat").querySelectorAll(".tile").forEach(function(t){t.onclick=function(){recommend(t.dataset.k)}});
+ var tested=keys.filter(function(k){return mastery[k]!==null});
+ if(!tested.length){
+  $("nextBox").innerHTML="<b>Recommended next step:</b> run Diagnose (3 receipts, ~2 minutes). Tiles fill from your <b>reasons</b>, not just your answers — a right answer with a wrong reason still flags the misconception. <br><button type='button' class='btn' id='goDiag'>Start Diagnose →</button>";
+ }else{
+  var low=tested.sort(function(a,b){return mastery[a]-mastery[b]})[0];
+  recommend(low,true);
+ }
+ var g=$("goDiag");if(g)g.onclick=function(){showTab("diagnose")};
+}
+function recommend(k,auto){
+ $("nextBox").innerHTML="<b>Recommended next step — "+MIS[k].name+(mastery[k]===null?" (untested)":" ("+mastery[k]+"%)")+":</b> "+
+  MIS[k].next+"<br><span style='color:var(--muted);font-size:13.5px'>Why this one? "+(auto?"It is your lowest evidenced tile, so it gates the most future receipts.":"You tapped this tile.")+
+  " Mastery = misconceptions retired + transfer passed. No speed points, no ranking.</span>"+
+  "<br><button type='button' class='btn' id='recGo'>Go practice →</button>";
+ $("recGo").onclick=function(){
+  if(k==="bogo"||k==="expiry"){$("cardFocus").value=k;genCard();showTab("teacher")}
+  else if(k==="base"){idx=2;selA=selR=null;revealed=false;renderQ();showTab("diagnose")}
+  else showTab("simulator")};
 }
 
-function renderFinal(){
-  renderProgress();
-  const spottedAll = [...new Set(results.flatMap(r=>r.spotted))];
-  const tested = ["percent","threshold","stacking","base"];
-  const transfer = results[2] || {amountOk:false, reasonOk:false};
-  $("receipt").innerHTML = `<h2>Receipt School</h2><div class="store">SESSION SUMMARY · NO SCORE ATTACHED</div>
-    ${[0,1,2].map(i=>{const r=results[i]||{amountOk:false,reasonOk:false}; return `<div class="rrow"><span>Receipt ${i+1}</span><span class="dots"></span><span>${r.amountOk&&r.reasonOk?"decoded ✓":(r.amountOk?"right ¥, wrong why":"autopsied")}</span></div>`;}).join("")}
-    <div class="rrow total"><span>TRANSFER CHECK</span><span>${transfer.amountOk&&transfer.reasonOk?"passed ✓":"see map"}</span></div>
-    <div class="rules"><b>BY DESIGN</b> — No points for speed. No ranking against classmates. Progress = misconceptions retired + transfer checks passed.</div>
-    <div class="stamp show">Beyond the<br>right answer</div>`;
-  const cells = Object.entries(MISCONCEPTIONS).map(([k,m])=>{
-    let state, cls;
-    if(spottedAll.includes(k)){ state = "● Spotted in this demo"; cls = "spotted"; }
-    else if(tested.includes(k)){ state = "✓ Not triggered — held up"; cls = "clear"; }
-    else { state = "○ Not tested in this demo"; cls = "untested"; }
-    return `<div class="mapcell ${cls}"><div class="name">${m.name}</div><div class="desc">${m.desc}</div><div class="state">${state}</div></div>`;
-  }).join("");
-  $("panel").innerHTML = `<div class="qmeta">Your misconception map</div>
-    <h3>Not a score. A map of how your reasoning works.</h3>
-    <p class="scenario">The full diagnostic runs 24 items across all six misconception types and reports exactly this — in plain language, with no grade attached. Teachers get the class-level version to plan the next lesson.</p>
-    <div class="mapgrid">${cells}</div>
-    <button class="btn ghost" onclick="restart()">Run it again</button>`;
+/* teacher cards */
+var cardN=0;
+function genCard(){
+ cardN++;var focus=$("cardFocus").value,diff=+$("cardDiff").value;
+ var base=[180,260,340][diff-1]+Math.floor(Math.random()*8)*10;
+ var q="",ans="",why="";
+ if(focus==="threshold"){var pay=base>=300?base-50:base;
+  q="Basket ¥"+base+". Offer: spend ¥300, save ¥50 (once). What do you pay, and what is the real discount rate?";
+  ans="Pay ¥"+pay+" · real rate "+((base-pay)/base*100).toFixed(1)+"%";
+  why=base>=300?"Threshold cleared once, so ¥50 comes off once — never per item.":"Basket is below ¥300, so the coupon never fires. Adding filler only helps if you needed it anyway."}
+ else if(focus==="stacking"){var m=Math.round(base*0.9),c=m>=300?m-50:m,cFirst=base>=300?Math.round((base-50)*0.9):m;
+  q="Basket ¥"+base+". Member 10% off applies first, then ¥50 off if the running total is ≥¥300. What do you pay? Would flipping the order help?";
+  ans="Pay ¥"+c+" (member first) · flipped order: ¥"+cFirst;
+  why="Order is a rule, not a preference: the member discount shrinks the total the threshold is checked against."}
+ else if(focus==="percent"){var p=Math.round(base*0.5);
+  q="A ¥"+base+" jacket is “¥50 off” in one store and “50% off” in another. Which is cheaper, and by how much?";
+  ans="50% off → ¥"+p+" vs ¥50 off → ¥"+(base-50);
+  why="A percent scales with the base; a ¥ amount does not. Compare on the same basket, every time."}
+ else if(focus==="base"){var food=base-6,disc=Math.min(Math.round(food*0.3),20);
+  q="Delivery order ¥"+base+" including a ¥6 fee. Offer: 30% off food only, capped at ¥20. What do you pay?";
+  ans="Pay ¥"+(base-disc)+" (discount ¥"+disc+")";
+  why="The base is food only and the cap trims the headline rate before it reaches the bill."}
+ else if(focus==="bogo"){var a1=base,a2=Math.round(base*0.6),pay2=a1+Math.round(a2*0.5);
+  q="Shoes ¥"+a1+" and a tee ¥"+a2+": buy one, get the cheaper one 50% off. What do you pay — and why isn't it 50% off everything?";
+  ans="Pay ¥"+pay2+" · real rate "+((a1+a2-pay2)/(a1+a2)*100).toFixed(1)+"%";
+  why="Only the second (cheaper) item is halved. Price each item separately."}
+ else{var need=Math.round(base*0.7);
+  q="A ¥"+base+" gadget is “30% off, ends in 10 minutes!” You'd pay ¥"+need+" for it calmly tomorrow. Buy now or walk away? Show the math.";
+  ans="Sale price ¥"+Math.round(base*0.7)+" — exactly your calm price, so the deadline adds nothing.";
+  why="Expiry pressure manufactures urgency; the need and the price should decide, not the countdown."}
+ $("cardFront").innerHTML="<div class='qmeta'>Practice card #"+cardN+" · "+MIS[focus].name+" · "+["Warm-up","Core","Transfer"][diff-1]+"</div>"+
+  "<h4>"+q+"</h4><ul><li>Predict the total.</li><li>State your reason in one sentence.</li><li>Compute the <b>real</b> discount rate.</li></ul>"+
+  "<p style='margin-top:14px;color:var(--muted)'>Receipt School · free, no login · flip for the answer key →</p>";
+ $("cardBack").innerHTML="<div class='qmeta' style='color:#3DFFA8;border-color:#3DFFA8'>Answer key · card #"+cardN+"</div>"+
+  "<p class='ans'>"+ans+"</p><p style='margin-top:12px'><b>Why:</b> "+why+"</p>"+
+  "<p style='margin-top:12px'>Misconception targeted: <b>"+MIS[focus].name+"</b> — "+MIS[focus].desc+"</p>";
+ $("flip").classList.remove("flipped");
 }
+$("cardBtn").onclick=genCard;
+$("flipBtn").onclick=function(){$("flip").classList.toggle("flipped")};
+$("printBtn").onclick=function(){window.print()};
 
-function goTab(i){
-  if(i < QUESTIONS.length){ idx=i; selAmount=null; selReason=null; revealed=false; renderQuestion(); }
-  else { idx=QUESTIONS.length; renderFinal(); }
-  window.scrollTo({top:document.getElementById('progress').offsetTop-20, behavior:'smooth'});
+/* tour */
+var STEPS=[
+ {tab:"diagnose",sel:"#panel",text:"Play first: predict the total AND say why. The reason is what gets diagnosed — 59% of students add successive discounts; we catch that thinking, not just the answer."},
+ {tab:"diagnose",sel:"#receipt",text:"Open the receipt and the rule trace reprints line by line — which rule fired, in which order, what it cost. Then a DECODED stamp, not a score."},
+ {tab:"simulator",sel:"#view-simulator",text:"The simulator is the real rule engine: tap products into the basket, drag discount order, slide the top-up. Watch the coupon die or revive and the real rate bar move."},
+ {tab:"map",sel:"#view-map",text:"Mastery heatmap: six misconception tiles fill from evidence. The recommendation explains itself — lowest evidenced tile first, with a concrete next move."},
+ {tab:"teacher",sel:"#view-teacher",text:"Teachers generate a printable practice card targeted at one misconception, flip for the answer key, print just the card. Free, no login, single file."}];
+var ti=-1,hl=null;
+function tourShow(n){
+ ti=n;if(hl){hl.classList.remove("tour-hl");hl=null}
+ if(n<0||n>=STEPS.length){$("tourBar").classList.remove("show");return}
+ var s=STEPS[n];showTab(s.tab);
+ $("tourBar").querySelector(".ts").textContent="Judge tour · step "+(n+1)+" of "+STEPS.length;
+ $("tourBar").querySelector(".tt").textContent=s.text;
+ $("tourNext").textContent=n===STEPS.length-1?"Finish ✓":"Next →";
+ $("tourBack").style.visibility=n===0?"hidden":"visible";
+ $("tourBar").classList.add("show");
+ var el=document.querySelector(s.sel);
+ if(el){hl=el;el.classList.add("tour-hl");el.scrollIntoView({behavior:"smooth",block:"center"})}
 }
-function restart(){
-  idx = 0; selAmount = null; selReason = null; revealed = false; results.length = 0;
-  renderQuestion();
-}
+$("tourBtn").onclick=function(){tourShow(0)};
+$("tourNext").onclick=function(){tourShow(ti+1)};
+$("tourBack").onclick=function(){tourShow(ti-1)};
+$("tourSkip").onclick=function(){tourShow(-1)};
 
-renderQuestion();
-
-(function(){
-  var member=true, coupon=true, memberFirst=true;
-  function fmt(n){return '¥'+Math.round(n);}
-  function update(){
-    var basket=+document.getElementById('pgBasket').value;
-    document.getElementById('pgBasketVal').textContent=basket;
-    var total=basket, trace=[];
-    function doMember(){ if(member){var d=total*0.10; total-=d; trace.push('member −10% = −'+fmt(d));} }
-    function doCoupon(){ if(coupon){ if(total>=300){total-=50; trace.push('coupon −¥50 ✓ threshold met');} else trace.push('coupon ✗ total '+fmt(total)+' < ¥300, threshold missed'); } }
-    if(memberFirst){doMember();doCoupon();}else{doCoupon();doMember();}
-    var save=basket-total, rate=basket?save/basket*100:0;
-    document.getElementById('pgPay').textContent=fmt(total);
-    document.getElementById('pgSave').textContent=fmt(save);
-    document.getElementById('pgRate').textContent=rate.toFixed(1)+'%';
-    document.getElementById('pgBar').style.width=Math.min(100,rate*2.2)+'%';
-    document.getElementById('pgTrace').textContent=trace.join('  →  ')||'No discounts on.';
-    document.getElementById('pgHint').textContent = coupon&&member ?
-      (memberFirst?'Try flipping the order: coupon first can rescue the threshold.':'Coupon first: the ¥300 line is checked before member discount shrinks the total.') :
-      'Turn both discounts on, then flip the order and watch the total jump.';
-  }
-  document.getElementById('pgBasket').addEventListener('input',update);
-  document.getElementById('pgMember').onclick=function(){member=!member;this.classList.toggle('on',member);this.textContent='Member 10% off: '+(member?'ON':'OFF');update();};
-  document.getElementById('pgCoupon').onclick=function(){coupon=!coupon;this.classList.toggle('on',coupon);this.textContent='¥50 off ¥300: '+(coupon?'ON':'OFF');update();};
-  document.getElementById('pgOrder').onclick=function(){memberFirst=!memberFirst;this.textContent='Order: '+(memberFirst?'member first':'coupon first');update();};
-  update();
-})();
-</script>
-</body>
-</html>
+renderQ();renderProducts();renderSim();genCard();renderMap();
+</script></body></html>

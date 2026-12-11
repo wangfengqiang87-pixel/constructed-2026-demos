@@ -5,405 +5,874 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Red Pen — Don't Copy the AI. Grade It.</title>
 <style>
-  :root{
-    --paper:#FFFEF8; --desk:#E9E1D1; --ink:#22345C; --ink-soft:#3D4E73; --muted:#6B7690;
-    --red:#B42318; --red-bright:#C92A1F; --red-tint:rgba(180,35,24,.055);
-    --rule:rgba(120,150,200,.16); --margin:44px;
-    --hand:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;
-    --serif:Georgia,'Times New Roman',serif;
-    --shadow:0 10px 30px rgba(74,60,32,.14),0 2px 6px rgba(74,60,32,.10);
-    --wobble:16px 4px 18px 5px/5px 18px 4px 16px;
-  }
-  *{box-sizing:border-box; margin:0; padding:0;}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
-    color:var(--ink); min-height:100vh; padding:34px 18px 24px; -webkit-font-smoothing:antialiased;
-    background:
-      radial-gradient(1100px 500px at 50% -120px, rgba(255,255,255,.55), transparent 70%),
-      var(--desk);}
-  .wrap{max-width:960px; margin:0 auto;}
-  /* ---- notebook paper: ruled lines + red margin line ---- */
-  header,.solution,.panel{
-    background-color:var(--paper);
-    background-image:
-      linear-gradient(90deg, transparent 0 var(--margin), rgba(201,42,31,.5) var(--margin), rgba(201,42,31,.5) calc(var(--margin) + 1.5px), transparent calc(var(--margin) + 1.5px)),
-      repeating-linear-gradient(transparent 0 31px, var(--rule) 31px, var(--rule) 32px);
-    border:1px solid #E2D9C4; border-radius:5px 16px 16px 5px; box-shadow:var(--shadow);}
-  header{padding:30px 34px 28px calc(var(--margin) + 22px); margin-bottom:16px; transform:rotate(-.25deg);}
-  .kicker{display:inline-block; font-family:var(--hand); font-size:15px; font-weight:700; letter-spacing:.02em;
-    color:var(--red); text-transform:uppercase; transform:rotate(-1.6deg);
-    text-decoration:underline wavy rgba(201,42,31,.65) 1.5px; text-underline-offset:5px;}
-  h1{font-family:var(--serif); font-size:clamp(32px,5.4vw,50px); line-height:1.1; letter-spacing:-.01em;
-    font-weight:700; color:var(--ink); margin:14px 0 10px;}
-  h1 .accent{color:var(--red); text-decoration:underline wavy rgba(201,42,31,.55) 3px; text-underline-offset:8px;}
-  .tagline{font-size:clamp(15px,2.3vw,18px); color:var(--ink-soft); max-width:700px; line-height:1.6;}
-  .tagline b{color:var(--ink); background:linear-gradient(transparent 58%, rgba(247,220,120,.8) 58%); padding:0 2px;}
-  /* ---- progress: paper tabs, red pen marks ---- */
-  .progress{display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 16px; width:fit-content; max-width:100%;}
-  .progress button{cursor:pointer; font-family:inherit; white-space:nowrap; padding:7px 16px; background:var(--paper); color:var(--muted);
-    border:1.5px solid rgba(34,52,92,.25); border-radius:var(--wobble); font-size:13.5px; font-weight:600;
-    box-shadow:0 2px 5px rgba(74,60,32,.08);}
-  .progress button.on{border:2.5px solid var(--red); color:var(--red); font-family:var(--hand);
-    font-size:14.5px; transform:rotate(-1.2deg); background:#FFF9F4;}
-  .progress button.done{color:var(--ink); border-color:rgba(34,52,92,.45);}
-  .progress button.done::after{content:" ✓"; color:var(--red); font-weight:800;}
-  .stage{display:grid; grid-template-columns:400px 1fr; gap:18px; align-items:start;}
-  @media(max-width:820px){.stage{grid-template-columns:1fr;}}
-  .solution{padding:24px 22px 24px calc(var(--margin) + 18px); transform:rotate(.2deg);}
-  .solution h2{font-family:var(--serif); font-size:20px; font-weight:700; color:var(--ink);}
-  .solution .src{font-family:var(--hand); color:var(--red); font-size:14px; letter-spacing:.02em;
-    text-transform:uppercase; margin:3px 0 6px; transform:rotate(-.8deg); display:inline-block;}
-  .problem{background:rgba(255,243,196,.55); border:1.5px dashed rgba(34,52,92,.4); border-radius:var(--wobble);
-    padding:13px 16px; font-size:15px; line-height:1.55; margin:12px 0 16px; color:var(--ink);}
-  .problem b{color:var(--red); font-family:var(--hand); letter-spacing:.04em; font-size:13.5px; display:block; margin-bottom:3px;}
-  /* ---- solution lines on the ruled paper ---- */
-  .line{display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; font-family:inherit;
-    background:rgba(255,255,255,.4); border:1.5px solid rgba(34,52,92,.18); border-radius:var(--wobble);
-    padding:13px 15px; margin-bottom:9px; cursor:pointer; font-size:15.5px; line-height:1.5; color:var(--ink);
-    transition:border-color .15s, background .15s, transform .15s;}
-  .line:hover{border-color:rgba(34,52,92,.5);}
-  .line .no{flex:none; width:24px; height:24px; border-radius:999px; background:transparent;
-    border:1.5px solid rgba(34,52,92,.45); font-family:var(--hand); font-size:13px; font-weight:700;
-    display:flex; align-items:center; justify-content:center; color:var(--ink-soft); margin-top:1px;}
-  .line.flagged{border:2.5px solid var(--red); background:var(--red-tint); transform:rotate(-.45deg);
-    box-shadow:0 2px 10px rgba(180,35,24,.12);}
-  .line.flagged .no{background:var(--red); color:#fff; border-color:var(--red);}
-  .line .pen{margin-left:auto; flex:none; font-family:var(--hand); font-size:13.5px; font-weight:700;
-    letter-spacing:.03em; color:var(--red); transform:rotate(-7deg); display:none;
-    text-decoration:underline wavy rgba(201,42,31,.7) 1.5px; text-underline-offset:4px;}
-  .line.flagged .pen{display:block;}
-  .line:disabled{cursor:default;}
-  .line.reveal-broken{border:2.5px solid var(--red); background:var(--red-tint); transform:rotate(-.45deg);}
-  .line.reveal-broken .no{background:var(--red); color:#fff; border-color:var(--red);}
-  .line.reveal-broken>span:nth-child(2){text-decoration:underline wavy var(--red-bright) 2px; text-underline-offset:6px;}
-  .line.reveal-clean{border:2px solid var(--ink); background:rgba(34,52,92,.05);}
-  .line.reveal-clean .no{background:var(--ink); color:#fff; border-color:var(--ink);}
-  .line.reveal-clean .pen{color:var(--ink); text-decoration-color:rgba(34,52,92,.6);}
-  /* ---- grading panel ---- */
-  .panel{padding:26px 28px 26px calc(var(--margin) + 22px);}
-  .qmeta{display:inline-block; font-family:var(--hand); font-size:14.5px; font-weight:700; letter-spacing:.02em;
-    text-transform:uppercase; color:var(--red); margin-bottom:12px; transform:rotate(-1deg);
-    text-decoration:underline wavy rgba(201,42,31,.6) 1.5px; text-underline-offset:5px;}
-  .panel h3{font-family:var(--serif); font-size:24px; line-height:1.3; color:var(--ink); margin-bottom:8px;}
-  .scenario{color:var(--ink-soft); font-size:15.5px; line-height:1.65;}
-  .step{font-family:var(--hand); font-size:15px; font-weight:700; letter-spacing:.02em;
-    text-transform:uppercase; color:var(--red); margin:20px 0 10px;}
-  .chips{display:flex; flex-wrap:wrap; gap:8px;}
-  .chip{font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; color:var(--ink);
-    background:rgba(255,255,255,.45); border:1.5px solid rgba(34,52,92,.3); border-radius:var(--wobble);
-    padding:9px 16px; transition:border-color .15s, background .15s, transform .15s;}
-  .chip:hover{border-color:rgba(34,52,92,.6);}
-  .chip.sel{border:2.5px solid var(--red); color:var(--red); background:var(--red-tint); transform:rotate(-1deg);}
-  .chip:disabled{cursor:default; opacity:.9;}
-  .chip.reveal-hit{border:2.5px solid var(--red); color:var(--red); background:rgba(180,35,24,.1);
-    text-decoration:underline wavy rgba(201,42,31,.7) 1.5px; text-underline-offset:4px;}
-  .chip.reveal-miss{border:2px dashed var(--red); color:var(--red); background:var(--red-tint); transform:rotate(1deg);}
-  .btn{font-family:var(--hand); font-size:17px; font-weight:700; letter-spacing:.02em; cursor:pointer; border:none;
-    background:var(--red); color:#fff; border-radius:var(--wobble); padding:13px 30px; margin-top:22px;
-    box-shadow:0 4px 14px rgba(180,35,24,.28); transition:opacity .15s, transform .1s;}
-  .btn:hover{transform:translateY(-1px) rotate(-.5deg);}
-  .btn:disabled{background:#D9D2BE; color:#8A8474; cursor:default; transform:none; box-shadow:none;}
-  .btn.ghost{background:var(--ink); box-shadow:0 4px 14px rgba(34,52,92,.25);}
-  /* ---- autopsy: teacher's red-pen verdict ---- */
-  .autopsy{margin-top:22px; border-top:2px dashed rgba(180,35,24,.45); padding-top:20px; display:none;}
-  .autopsy.show{display:block;}
-  .verdict{font-family:var(--hand); font-size:25px; font-weight:700; line-height:1.35; color:var(--red);
-    margin-bottom:10px; transform:rotate(-.7deg);}
-  .verdict.good{color:var(--red); text-decoration:underline double rgba(201,42,31,.6) 2px; text-underline-offset:7px;}
-  .verdict.mid{color:var(--red); text-decoration:underline wavy rgba(201,42,31,.65) 2px; text-underline-offset:7px;}
-  .verdict.bad{color:var(--red); text-decoration:underline wavy rgba(201,42,31,.65) 2px; text-underline-offset:7px;}
-  .miscon{display:inline-block; font-family:var(--hand); font-size:14.5px; font-weight:700; color:var(--red);
-    border:2px solid var(--red); border-radius:var(--wobble); background:var(--red-tint);
-    padding:4px 14px; margin:4px 8px 12px 0; transform:rotate(-1.2deg);}
-  .autopsy p{font-size:15.5px; line-height:1.7; color:var(--ink-soft); margin-bottom:12px;}
-  .insight{border-left:3.5px solid var(--red); background:var(--red-tint); border-radius:0 16px 16px 0;
-    padding:14px 18px; font-size:15px; line-height:1.7; color:var(--ink);}
-  .insight b{color:var(--red); font-family:var(--hand); font-size:16px;}
-  /* ---- error map ---- */
-  .mapgrid{display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-top:16px;}
-  @media(max-width:560px){.mapgrid{grid-template-columns:1fr;}}
-  .mapcell{border:1.5px solid rgba(34,52,92,.3); border-radius:var(--wobble); padding:16px 18px;
-    background:rgba(255,255,255,.45);}
-  .mapcell .name{font-weight:700; font-size:15.5px; color:var(--ink);}
-  .mapcell .desc{color:var(--ink-soft); font-size:13.5px; line-height:1.55; margin-top:4px;}
-  .mapcell .state{display:inline-block; font-family:var(--hand); font-size:14px; font-weight:700;
-    letter-spacing:.02em; text-transform:uppercase; margin-top:10px; color:var(--muted);}
-  .mapcell.caught{border:2.5px solid var(--red); background:var(--red-tint); transform:rotate(-.5deg);}
-  .mapcell.caught .state{color:var(--red); text-decoration:underline double rgba(201,42,31,.6) 1.5px; text-underline-offset:5px;}
-  .mapcell.missed{border:2px dashed var(--red); background:rgba(255,243,196,.45);}
-  .mapcell.missed .state{color:var(--red); text-decoration:underline wavy rgba(201,42,31,.7) 1.5px; text-underline-offset:5px;}
-  footer{color:var(--ink-soft); font-size:13px; line-height:1.65; margin-top:28px; max-width:760px;
-    border-left:3px solid rgba(180,35,24,.5); padding-left:14px;}
-  @media(max-width:560px){
-    :root{--margin:26px;}
-    body{padding:20px 12px 20px;}
-    header{padding:24px 20px 22px calc(var(--margin) + 16px);}
-    .panel{padding:22px 18px 22px calc(var(--margin) + 16px);}
-    .solution{padding:20px 16px 20px calc(var(--margin) + 14px);}
-    .verdict{font-size:22px;}
-  }
-
-  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  @keyframes popIn{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
-  @keyframes stampSlam{0%{transform:rotate(-6deg) scale(2.4);opacity:0}60%{transform:rotate(-6deg) scale(.92);opacity:1}100%{transform:rotate(-6deg) scale(1)}}
-  @keyframes shakeX{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-  @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(200,40,30,.35)}50%{box-shadow:0 0 0 9px rgba(200,40,30,0)}}
-  .playground{margin-top:26px;animation:fadeUp .6s ease both}
-  .playground input[type=range]{width:100%;accent-color:#C8281E;height:28px;cursor:pointer}
-  .barwrap{height:16px;background:rgba(0,0,0,.08);border-radius:999px;overflow:hidden;margin:10px 0}
-  .barfill{height:100%;width:0;border-radius:999px;transition:width .45s cubic-bezier(.2,.9,.3,1.2)}
-
-  .panel>*{animation:fadeUp .45s ease both}
-  .solution .line{animation:fadeUp .4s ease both}
-  .solution .line:nth-child(3){animation-delay:.06s}.solution .line:nth-child(4){animation-delay:.12s}
-  .solution .line:nth-child(5){animation-delay:.18s}.solution .line:nth-child(6){animation-delay:.24s}
-  .line.flagged .pen{display:inline-block;animation:popIn .3s ease}
-  .chip:active{transform:scale(.94)} .chip.sel{animation:popIn .3s ease}
-  .autopsy.show{animation:fadeUp .5s ease both}
-  .progress button{transition:transform .15s}
-  .progress button:hover{transform:translateY(-2px) rotate(-1.5deg)}
-  .playground{background:var(--paper);border:1.5px solid rgba(34,52,92,.3);border-radius:var(--wobble);padding:24px 26px;box-shadow:0 3px 10px rgba(74,60,32,.08)}
-  .playground h3{font-family:var(--hand);color:var(--red);margin:0 0 6px;font-size:22px}
-  .gym-line{font-family:var(--mono,monospace);background:#FFF9F4;border:2px dashed rgba(180,35,24,.45);border-radius:10px;padding:16px 18px;font-size:17px;margin:14px 0;animation:fadeUp .35s ease}
-  .gym-btns{display:flex;gap:12px;flex-wrap:wrap}
-  .gym-btns button{font-weight:800;padding:12px 22px;border-radius:999px;cursor:pointer;border:2px solid var(--ink);background:#fff;transition:all .15s;font-size:15px}
-  .gym-btns button:hover{transform:translateY(-2px) rotate(-1deg)}
-  .gym-btns button:active{transform:scale(.95)}
-  .gym-score{font-family:var(--hand);color:var(--red);font-size:18px;margin-top:12px;min-height:26px}
-  .flipgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
-  .flip{cursor:pointer;border:1.5px solid rgba(34,52,92,.3);background:#fff;border-radius:10px;padding:14px;min-height:86px;transition:all .25s;text-align:left;font-family:inherit}
-  .flip:hover{transform:translateY(-3px) rotate(-.6deg);box-shadow:0 6px 14px rgba(74,60,32,.14)}
-  .flip.open{border:2.5px solid var(--red);background:var(--red-tint);animation:popIn .35s ease}
-  .flip b{color:var(--red)} .flip span{display:block;font-size:13px;margin-top:6px;line-height:1.5}
+:root{
+  --paper:#FFFEF8;--desk:#E7DCC4;--ink:#22345C;--ink2:#3D4E73;--muted:#6B7690;
+  --red:#B42318;--redb:#C92A1F;--tint:rgba(180,35,24,.06);--gold:#B7791F;
+  --rule:rgba(120,150,200,.18);--margin:46px;
+  --hand:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;
+  --serif:Georgia,'Times New Roman',serif;
+  --shadow:0 12px 32px rgba(74,60,32,.16),0 2px 6px rgba(74,60,32,.10);
+  --wob:16px 4px 18px 5px/5px 18px 4px 16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;color:var(--ink);
+  min-height:100vh;padding:30px 16px 26px;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  background:radial-gradient(1100px 520px at 50% -120px,rgba(255,255,255,.6),transparent 70%),
+  repeating-linear-gradient(45deg,rgba(120,90,40,.025) 0 12px,transparent 12px 24px),var(--desk)}
+.wrap{max-width:980px;margin:0 auto}
+.paper{background-color:var(--paper);border:1px solid #E2D9C4;border-radius:5px 16px 16px 5px;box-shadow:var(--shadow);
+  background-image:linear-gradient(90deg,transparent 0 var(--margin),rgba(201,42,31,.5) var(--margin),rgba(201,42,31,.5) calc(var(--margin) + 1.5px),transparent calc(var(--margin) + 1.5px)),
+  repeating-linear-gradient(transparent 0 31px,var(--rule) 31px,var(--rule) 32px)}
+header{padding:22px 34px 18px calc(var(--margin) + 22px);transform:rotate(-.25deg);position:relative}
+header::before{content:"";position:absolute;top:-12px;left:50%;transform:translateX(-50%) rotate(-2deg);
+  width:150px;height:26px;background:rgba(247,220,120,.55);border-left:1px dashed rgba(0,0,0,.12);border-right:1px dashed rgba(0,0,0,.12)}
+.kicker{display:inline-block;font-family:var(--hand);font-size:15px;font-weight:700;color:var(--red);
+  text-transform:uppercase;transform:rotate(-1.6deg);text-decoration:underline wavy rgba(201,42,31,.65) 1.5px;text-underline-offset:5px}
+h1{font-family:var(--serif);font-size:clamp(30px,5vw,46px);line-height:1.08;margin:12px 0 10px}
+h1 .accent{color:var(--red);text-decoration:underline wavy rgba(201,42,31,.55) 3px;text-underline-offset:8px}
+.tagline{font-size:clamp(15px,2.3vw,18px);color:var(--ink2);max-width:720px;line-height:1.6}
+.tagline b{color:var(--ink);background:linear-gradient(transparent 58%,rgba(247,220,120,.85) 58%);padding:0 2px}
+.statrow{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
+.stat{flex:1 1 210px;border:1.5px solid rgba(34,52,92,.3);border-radius:var(--wob);background:rgba(255,255,255,.55);padding:8px 13px}
+.stat b{font-family:var(--serif);font-size:20px;color:var(--red)}
+.stat span{display:block;font-size:12.5px;color:var(--ink2);line-height:1.45;margin-top:2px}
+.headbtns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:13px}
+#tourBtn{background:#141414;color:#fff;border:0;border-radius:999px;padding:12px 22px;font-weight:800;font-size:15px;cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.25);transition:transform .15s}
+#tourBtn:hover{transform:translateY(-2px) rotate(-.6deg)}
+.streakpill{display:inline-flex;align-items:center;gap:7px;font-family:var(--hand);font-weight:700;color:var(--red);
+  border:2px solid var(--red);border-radius:999px;padding:8px 16px;background:#FFF9F4;transform:rotate(-1deg)}
+.flame{width:18px;height:22px;flex:none;transform-origin:50% 90%}
+.flame.lit{animation:flick .55s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.18,1.28) rotate(3deg)}}
+/* warm-up: first-screen play */
+.warm{margin-top:14px;padding:17px 26px 19px calc(var(--margin) + 20px);transform:rotate(.2deg);position:relative}
+.warm h2{font-family:var(--hand);color:var(--red);font-size:21px;transform:rotate(-.6deg)}
+.warm .sub{color:var(--ink2);font-size:14.5px;margin:5px 0 14px;line-height:1.55}
+.warmline{position:relative;background:#FFF9F4;border:2px dashed rgba(180,35,24,.5);border-radius:12px;
+  padding:15px 22px;font-size:clamp(17px,3vw,22px);font-weight:650;line-height:1.45;min-height:64px}
+.warmline .src{display:block;font-family:var(--hand);font-size:13px;color:var(--muted);font-weight:700;
+  text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px}
+.stamp{position:absolute;right:14px;top:50%;font-family:var(--hand);font-weight:800;font-size:clamp(19px,3.4vw,27px);
+  letter-spacing:.06em;padding:4px 16px;border:3.5px solid currentColor;border-radius:8px;pointer-events:none;
+  opacity:0;transform:translateY(-50%) rotate(-8deg) scale(2.4)}
+.stamp.show{animation:slam .45s cubic-bezier(.2,1.4,.4,1) both}
+.stamp.bad{color:var(--red)} .stamp.good{color:#1E6B3A}
+@keyframes slam{0%{opacity:0;transform:translateY(-50%) rotate(-8deg) scale(2.4)}
+  60%{opacity:1;transform:translateY(-50%) rotate(-8deg) scale(.92)}
+  100%{opacity:1;transform:translateY(-50%) rotate(-8deg) scale(1)}}
+.judgebts{display:flex;flex-wrap:wrap;gap:11px;margin-top:16px}
+.judge{font-family:var(--hand);font-size:18px;font-weight:800;cursor:pointer;padding:13px 28px;border-radius:var(--wob);
+  transition:transform .13s,box-shadow .13s;background:#fff}
+.judge.broken{color:#fff;background:var(--red);border:2.5px solid var(--red);box-shadow:0 5px 16px rgba(180,35,24,.3)}
+.judge.clean{color:var(--ink);border:2.5px solid var(--ink)}
+.judge:hover{transform:translateY(-2px) rotate(-1deg)} .judge:active{transform:scale(.95)}
+.judge:disabled{opacity:.45;cursor:default;transform:none}
+.warmfeed{margin-top:14px;font-size:15.5px;line-height:1.65;color:var(--ink2);min-height:26px}
+.warmfeed b{color:var(--red);font-family:var(--hand);font-size:16.5px}
+.nextline{font-family:inherit;font-weight:800;font-size:14.5px;cursor:pointer;border:2px solid var(--ink);background:#fff;
+  color:var(--ink);border-radius:999px;padding:9px 20px;margin-top:8px;display:none}
+.nextline.show{display:inline-block;animation:pop .35s ease}
+.dots{display:flex;gap:6px;margin-top:12px}
+.dots i{width:26px;height:7px;border-radius:99px;background:rgba(34,52,92,.16);overflow:hidden;position:relative}
+.dots i.on{background:var(--red);animation:grow .4s ease both}
+@keyframes grow{from{transform:scaleX(.2)}to{transform:scaleX(1)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes shakeX{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.shake{animation:shakeX .45s ease}
+/* tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:9px;margin:22px 0 16px}
+.tab{cursor:pointer;font-family:inherit;font-weight:800;font-size:15.5px;padding:12px 22px;background:var(--paper);
+  color:var(--muted);border:1.5px solid rgba(34,52,92,.28);border-radius:14px 14px 4px 4px;box-shadow:0 2px 6px rgba(74,60,32,.1);
+  transition:transform .15s,color .15s,border-color .15s}
+.tab:hover{transform:translateY(-2px)}
+.tab[aria-selected="true"]{color:var(--red);border:2.5px solid var(--red);border-bottom-color:var(--paper);
+  font-family:var(--hand);font-size:17px;background:#FFF9F4;transform:rotate(-.8deg)}
+.tab .badge{display:inline-block;background:var(--red);color:#fff;font-size:11px;font-family:inherit;font-weight:800;
+  border-radius:999px;padding:1px 8px;margin-left:7px;vertical-align:2px}
+.tabpanel{display:none}.tabpanel.on{display:block;animation:fadeUp .45s ease both}
+.progress{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px}
+.progress button{cursor:pointer;font-family:inherit;white-space:nowrap;padding:7px 16px;background:var(--paper);color:var(--muted);
+  border:1.5px solid rgba(34,52,92,.25);border-radius:var(--wob);font-size:13.5px;font-weight:700}
+.progress button.on{border:2.5px solid var(--red);color:var(--red);font-family:var(--hand);font-size:14.5px;transform:rotate(-1.2deg);background:#FFF9F4}
+.progress button.done{color:var(--ink)} .progress button.done::after{content:" ✓";color:var(--red);font-weight:800}
+.stage{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:1fr}}
+.solution{padding:24px 22px 24px calc(var(--margin) + 18px);transform:rotate(.2deg)}
+.solution h2{font-family:var(--serif);font-size:20px}
+.src2{font-family:var(--hand);color:var(--red);font-size:14px;text-transform:uppercase;margin:3px 0 6px;transform:rotate(-.8deg);display:inline-block}
+.problem{background:rgba(255,243,196,.6);border:1.5px dashed rgba(34,52,92,.4);border-radius:var(--wob);
+  padding:13px 16px;font-size:15px;line-height:1.55;margin:12px 0 16px}
+.problem b{color:var(--red);font-family:var(--hand);font-size:13.5px;display:block;margin-bottom:3px;letter-spacing:.04em}
+.line{position:relative;display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;font-family:inherit;
+  background:rgba(255,255,255,.45);border:1.5px solid rgba(34,52,92,.18);border-radius:var(--wob);
+  padding:14px 15px;margin-bottom:9px;cursor:pointer;font-size:15.5px;line-height:1.5;color:var(--ink);
+  transition:border-color .15s,background .15s,transform .15s;animation:fadeUp .4s ease both}
+.line:hover{border-color:rgba(34,52,92,.55);transform:translateX(2px)}
+.line .no{flex:none;width:24px;height:24px;border-radius:999px;border:1.5px solid rgba(34,52,92,.45);
+  font-family:var(--hand);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;color:var(--ink2);margin-top:1px}
+.line .txt{flex:1}
+.line .pen{flex:none;font-family:var(--hand);font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--red);
+  transform:rotate(-7deg);display:none;border:2.5px solid var(--red);border-radius:6px;padding:1px 8px;margin-top:2px}
+.line.flagged{border:2.5px solid var(--red);background:var(--tint);transform:rotate(-.45deg);box-shadow:0 2px 10px rgba(180,35,24,.13)}
+.line.flagged .no{background:var(--red);color:#fff;border-color:var(--red)}
+.line.flagged .pen{display:inline-block;animation:stampIn .4s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes stampIn{0%{opacity:0;transform:rotate(-7deg) scale(2.2)}60%{opacity:1;transform:rotate(-7deg) scale(.9)}100%{opacity:1;transform:rotate(-7deg) scale(1)}}
+.line .circle{position:absolute;inset:-3px 2px;width:calc(100% - 4px);height:calc(100% + 6px);pointer-events:none;overflow:visible}
+.line .circle ellipse{fill:none;stroke:var(--redb);stroke-width:2.2;stroke-linecap:round;opacity:.75;vector-effect:non-scaling-stroke;
+  stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw .65s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.line:disabled{cursor:default}
+.line.reveal-broken{border:2.5px solid var(--red);background:var(--tint)}
+.line.reveal-broken .no{background:var(--red);color:#fff;border-color:var(--red)}
+.line.reveal-broken .txt{text-decoration:underline wavy var(--redb) 2px;text-underline-offset:6px}
+.line.reveal-clean{border:2px solid var(--ink);background:rgba(34,52,92,.05)}
+.line.reveal-clean .no{background:var(--ink);color:#fff;border-color:var(--ink)}
+.line.reveal-clean .pen{color:var(--ink);border-color:var(--ink)}
+.panel{padding:26px 28px 26px calc(var(--margin) + 22px)}
+.qmeta{display:inline-block;font-family:var(--hand);font-size:14.5px;font-weight:700;text-transform:uppercase;color:var(--red);
+  margin-bottom:12px;transform:rotate(-1deg);text-decoration:underline wavy rgba(201,42,31,.6) 1.5px;text-underline-offset:5px}
+.panel h3,.card h3{font-family:var(--serif);font-size:24px;line-height:1.3;margin-bottom:8px}
+.scenario{color:var(--ink2);font-size:15.5px;line-height:1.65}
+.step{font-family:var(--hand);font-size:15px;font-weight:700;text-transform:uppercase;color:var(--red);margin:20px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:inherit;font-size:14px;font-weight:650;cursor:pointer;color:var(--ink);background:rgba(255,255,255,.5);
+  border:1.5px solid rgba(34,52,92,.3);border-radius:var(--wob);padding:9px 16px;transition:all .15s}
+.chip:hover{border-color:rgba(34,52,92,.65);transform:translateY(-1px)}
+.chip.sel{border:2.5px solid var(--red);color:var(--red);background:var(--tint);transform:rotate(-1deg);animation:pop .3s ease}
+.chip:disabled{cursor:default}
+.chip.reveal-hit{border:2.5px solid var(--red);color:var(--red);background:rgba(180,35,24,.1)}
+.chip.reveal-miss{border:2px dashed var(--red);color:var(--red);background:rgba(255,243,196,.6);transform:rotate(1deg)}
+.btn{font-family:var(--hand);font-size:17px;font-weight:800;cursor:pointer;border:none;background:var(--red);color:#fff;
+  border-radius:var(--wob);padding:13px 30px;margin-top:22px;box-shadow:0 4px 14px rgba(180,35,24,.28);transition:transform .13s}
+.btn:hover{transform:translateY(-1px) rotate(-.5deg)} .btn:active{transform:scale(.96)}
+.btn:disabled{background:#D9D2BE;color:#8A8474;cursor:default;transform:none;box-shadow:none}
+.btn.ghost{background:var(--ink);box-shadow:0 4px 14px rgba(34,52,92,.25)}
+.btn.small{font-size:15px;padding:10px 22px;margin-top:14px}
+.autopsy{margin-top:22px;border-top:2px dashed rgba(180,35,24,.45);padding-top:20px;display:none}
+.autopsy.show{display:block;animation:fadeUp .5s ease both}
+.verdict{font-family:var(--hand);font-size:25px;font-weight:800;line-height:1.35;color:var(--red);margin-bottom:10px;transform:rotate(-.7deg)}
+.verdict.good{text-decoration:underline double rgba(201,42,31,.6) 2px;text-underline-offset:7px}
+.verdict.mid,.verdict.bad{text-decoration:underline wavy rgba(201,42,31,.65) 2px;text-underline-offset:7px}
+.miscon{display:inline-block;font-family:var(--hand);font-size:14.5px;font-weight:700;color:var(--red);
+  border:2px solid var(--red);border-radius:var(--wob);background:var(--tint);padding:4px 14px;margin:4px 8px 12px 0;transform:rotate(-1.2deg)}
+.autopsy p{font-size:15.5px;line-height:1.7;color:var(--ink2);margin-bottom:12px}
+.insight{border-left:3.5px solid var(--red);background:var(--tint);border-radius:0 16px 16px 0;padding:14px 18px;font-size:15px;line-height:1.7}
+.insight b{color:var(--red);font-family:var(--hand);font-size:16px}
+.card{padding:26px 28px 26px calc(var(--margin) + 22px);margin-bottom:18px}
+.card .scenario{max-width:760px}
+/* levels map */
+.lvmap{display:flex;flex-wrap:wrap;gap:0;align-items:stretch;margin:20px 0 6px}
+.lvnode{flex:1 1 128px;max-width:170px;position:relative;text-align:center;padding:6px 4px}
+.lvnode::before{content:"";position:absolute;top:34px;left:-50%;width:100%;border-top:3px dashed rgba(180,35,24,.4);z-index:0}
+.lvnode:first-child::before{display:none}
+.lvnode.done::before{border-top-style:solid;border-top-color:var(--red)}
+.lvbtn{position:relative;z-index:1;width:58px;height:58px;border-radius:999px;cursor:pointer;font-family:var(--hand);
+  font-size:22px;font-weight:800;border:2.5px solid rgba(34,52,92,.4);background:#fff;color:var(--muted);transition:transform .15s}
+.lvbtn:hover:not(:disabled){transform:translateY(-3px) rotate(-3deg)}
+.lvbtn.unlocked{border-color:var(--red);color:var(--red);background:#FFF9F4;box-shadow:0 4px 14px rgba(180,35,24,.22)}
+.lvbtn.current{animation:pulse 1.6s ease-in-out infinite}
+.lvbtn.done{background:var(--red);color:#fff;border-color:var(--red)}
+.lvbtn:disabled{cursor:not-allowed;opacity:.55}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(201,42,31,.4)}50%{box-shadow:0 0 0 11px rgba(201,42,31,0)}}
+.lvname{font-weight:800;font-size:13.5px;margin-top:8px;line-height:1.3}
+.lvdiff{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4}
+.stars{color:var(--gold);font-size:15px;letter-spacing:2px;min-height:20px}
+.stars .off{color:rgba(34,52,92,.2)}
+.rec{border:2px dashed rgba(180,35,24,.55);background:rgba(255,243,196,.5);border-radius:var(--wob);
+  padding:15px 19px;margin:16px 0 4px;font-size:15px;line-height:1.65}
+.rec b{color:var(--red);font-family:var(--hand);font-size:16.5px}
+.rec button{margin-left:10px;font-family:inherit;font-weight:800;cursor:pointer;border:2px solid var(--red);
+  color:var(--red);background:#fff;border-radius:999px;padding:6px 16px}
+.rec button:hover{background:var(--red);color:#fff}
+.lvfeed{margin-top:18px}
+.bigstamp{display:inline-block;font-family:var(--hand);font-weight:800;font-size:26px;letter-spacing:.05em;color:var(--red);
+  border:3.5px solid var(--red);border-radius:9px;padding:5px 20px;transform:rotate(-5deg);animation:stampIn2 .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes stampIn2{0%{opacity:0;transform:rotate(-5deg) scale(2.3)}60%{opacity:1;transform:rotate(-5deg) scale(.92)}100%{opacity:1;transform:rotate(-5deg) scale(1)}}
+/* atlas */
+.atlasgrid{display:grid;grid-template-columns:340px 1fr;gap:22px;align-items:start;margin-top:18px}
+@media(max-width:820px){.atlasgrid{grid-template-columns:1fr}}
+.radarwrap{text-align:center}
+.radarwrap svg{max-width:100%;height:auto}
+.radarpoly{transition:all .8s cubic-bezier(.2,.9,.3,1)}
+.bar-row{margin-bottom:15px}
+.bar-row .bl{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;font-weight:700}
+.bar-row .bl span:last-child{font-family:var(--hand);color:var(--red)}
+.barwrap{height:15px;background:rgba(34,52,92,.1);border-radius:999px;overflow:hidden;margin-top:6px;border:1px solid rgba(34,52,92,.14)}
+.barfill{height:100%;width:0;border-radius:999px;background:repeating-linear-gradient(-45deg,var(--red) 0 10px,var(--redb) 10px 20px);
+  transition:width .9s cubic-bezier(.2,.9,.3,1.15)}
+.barfill.untested{background:repeating-linear-gradient(-45deg,#C9C2AC 0 10px,#D9D2BE 10px 20px)}
+.flipgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin-top:20px}
+.flip{perspective:800px;background:none;border:none;cursor:pointer;font-family:inherit;padding:0;text-align:left}
+.flipin{position:relative;width:100%;min-height:200px;transition:transform .6s cubic-bezier(.3,.9,.3,1.1);transform-style:preserve-3d}
+.flip.open .flipin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--wob);
+  padding:16px;border:1.5px solid rgba(34,52,92,.32);background:rgba(255,255,255,.6)}
+.face.front{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:7px}
+.face.front .glyph{font-size:30px;color:var(--red);font-family:var(--serif);font-weight:700}
+.face.front b{font-size:16.5px;color:var(--ink)}
+.face.front span{font-family:var(--hand);color:var(--muted);font-size:13.5px}
+.face.back{transform:rotateY(180deg);border:2.5px solid var(--red);background:var(--tint);font-size:13px;overflow:hidden;line-height:1.55;color:var(--ink2)}
+.face.back b{color:var(--red);font-family:var(--hand);font-size:15px;display:block;margin-bottom:5px}
+.face.back .tell{margin-top:8px;color:var(--ink)}
+.face.back .tell b{display:inline;font-size:13.5px}
+/* teacher */
+#keyOut{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.keytable{width:100%;min-width:600px;border-collapse:collapse;margin-top:16px;font-size:14.5px}
+.keytable th,.keytable td{border:1.5px solid rgba(34,52,92,.25);padding:10px 13px;text-align:left;vertical-align:top;line-height:1.55}
+.keytable th{background:rgba(180,35,24,.08);font-family:var(--hand);color:var(--red);font-size:15px}
+.keytable td b{color:var(--red)}
+.steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}
+.stepcard{border:1.5px solid rgba(34,52,92,.3);border-radius:var(--wob);padding:16px 18px;background:rgba(255,255,255,.5)}
+.stepcard b{font-family:var(--hand);color:var(--red);font-size:16px;display:block;margin-bottom:6px}
+.stepcard p{font-size:14px;line-height:1.6;color:var(--ink2)}
+footer{color:var(--ink2);font-size:13px;line-height:1.7;margin-top:28px;max-width:800px;border-left:3px solid rgba(180,35,24,.5);padding-left:14px}
+#printArea{display:none}
+#tourBar{position:fixed;left:50%;transform:translateX(-50%) translateY(150%);bottom:18px;z-index:9999;
+  width:min(640px,92vw);background:#10151d;color:#fff;border-radius:18px;padding:16px 20px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45);transition:transform .35s cubic-bezier(.2,.9,.3,1.15)}
+#tourBar.show{transform:translateX(-50%)}
+#tourBar .tstep{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8fd8ff;font-weight:800}
+#tourBar .ttext{font-size:16.5px;line-height:1.5;margin:5px 0 12px}
+#tourBar button{border:0;border-radius:999px;padding:9px 18px;font-weight:800;cursor:pointer;margin-right:8px;font-family:inherit}
+#tourNext{background:#3DFFA8;color:#06281a}#tourBack{background:#2a3444;color:#fff}#tourSkip{background:transparent;color:#9fb0c3}
+.tour-hl{outline:4px solid #3DFFA8!important;outline-offset:5px}
+@media(max-width:560px){
+  :root{--margin:24px}
+  body{padding:18px 10px 20px}
+  header{padding:24px 18px 20px calc(var(--margin) + 15px)}
+  .warm,.card,.panel{padding:20px 16px 20px calc(var(--margin) + 14px)}
+  .solution{padding:20px 14px 20px calc(var(--margin) + 12px)}
+  .tab{padding:10px 14px;font-size:14px}
+  .tab[aria-selected="true"]{font-size:15px}
+  .verdict{font-size:22px}
+  .stamp{right:8px}
+  .lvnode{flex-basis:31%}
+  .keytable{font-size:13px}.keytable th,.keytable td{padding:8px 9px}
+}
+@media print{
+  body{background:#fff;padding:0}
+  .wrap,#tourBar{display:none!important}
+  #printArea{display:block;color:#111;font-family:Georgia,serif;padding:24px}
+  #printArea h1{font-size:26px}#printArea h2{font-size:18px;margin:20px 0 8px}
+  #printArea table{width:100%;border-collapse:collapse;font-size:13px}
+  #printArea th,#printArea td{border:1px solid #888;padding:7px 9px;text-align:left;vertical-align:top}
+  #printArea p{font-size:13.5px;line-height:1.6;margin:8px 0}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
+  <header class="paper">
     <div class="kicker">Red Pen · Interactive Demo</div>
     <h1>Don't copy the AI.<br><span class="accent">Grade it.</span></h1>
     <p class="tagline">The AI wrote the solution. It looks flawless. <b>Somewhere in it, the reasoning breaks.</b>
-      Tap every line you suspect, name the kind of break — then we open the autopsy.</p>
+      Students pick up the red pen: flag the broken lines, name the kind of break, and learn to audit — not copy.</p>
+    <div class="statrow">
+      <div class="stat"><b>26%</b><span>of U.S. teens 13–17 used ChatGPT for schoolwork in fall 2024 — double 2023 (Pew Research Center, 2025)</span></div>
+      <div class="stat"><b>54% vs 18%</b><span>say AI is acceptable for research vs. writing essays — teens draw a line; auditing must be taught (Pew, 2025)</span></div>
+      <div class="stat"><b>6%</b><span>of U.S. K–12 teachers say AI does more good than harm; 25% say more harm (Pew, 2024)</span></div>
+    </div>
+    <div class="headbtns">
+      <button type="button" id="tourBtn">▶ 60-second judge tour</button>
+      <span class="streakpill" id="streakPill" title="Your current streak of correct calls">
+        <svg class="flame" id="flameSvg" viewBox="0 0 24 30" aria-hidden="true"><path d="M12 1c1 6-5 8-5 14a7 7 0 0 0 14 0c0-3-2-5-3-7-1 2-2 3-3 3 1-4-1-8-3-10z" fill="#E8590C"/><path d="M12 12c.6 3-2.6 4-2.6 7a4.4 4.4 0 0 0 8.8 0C18.2 16 15 14.5 12 12z" fill="#F7B801"/></svg>
+        Streak <span id="streakN">0</span> · Best <span id="bestN">0</span>
+      </span>
+    </div>
   </header>
 
-  <div class="progress" id="progress"></div>
-
-  <div class="stage">
-    <div class="solution" id="solution"></div>
-    <div class="panel" id="panel"></div>
-  </div>
-
-
-  <section class="playground" id="playground">
-    <h3>Audit gym — spot it fast</h3>
-    <p>One line at a time. Is the AI's reasoning <b>broken</b> or <b>clean</b>? Build a streak. Then flip the error-type cards to learn the taxonomy.</p>
-    <div class="gym-line" id="gymLine"></div>
-    <div class="gym-btns">
-      <button type="button" id="gymBroken">✗ Broken</button>
-      <button type="button" id="gymClean">✓ Clean</button>
-      <button type="button" id="gymNext">Next line →</button>
+  <section class="warm paper" id="warmup">
+    <h2>⚡ 10-second warm-up — you be the teacher</h2>
+    <p class="sub">One line from an AI solution. Judge it before you read anything else: is the reasoning <b>broken</b> or <b>clean</b>?</p>
+    <div class="warmline" id="warmLine"></div>
+    <div class="judgebts">
+      <button type="button" class="judge broken" id="warmBroken">✗ Broken</button>
+      <button type="button" class="judge clean" id="warmClean">✓ Clean</button>
     </div>
-    <div class="gym-score" id="gymScore">Streak: 0 · Best: 0</div>
-    <div class="flipgrid" id="flipGrid"></div>
+    <div class="warmfeed" id="warmFeed">No instructions needed. Trust your red pen.</div>
+    <button type="button" class="nextline" id="warmNext">Next line →</button>
+    <div class="dots" id="warmDots" aria-hidden="true"></div>
   </section>
+
+  <nav class="tabs" role="tablist" aria-label="Red Pen sections">
+    <button type="button" class="tab" role="tab" id="tab-grade" aria-selected="true" data-tab="grade">✎ Grade It</button>
+    <button type="button" class="tab" role="tab" id="tab-levels" aria-selected="false" data-tab="levels">Levels<span class="badge" id="lvBadge">6</span></button>
+    <button type="button" class="tab" role="tab" id="tab-atlas" aria-selected="false" data-tab="atlas">Error Atlas</button>
+    <button type="button" class="tab" role="tab" id="tab-teacher" aria-selected="false" data-tab="teacher">Teacher</button>
+  </nav>
+
+  <section class="tabpanel on" id="panel-grade" role="tabpanel">
+    <div class="progress" id="progress"></div>
+    <div class="stage">
+      <div class="solution paper" id="solution"></div>
+      <div class="panel paper" id="panel"></div>
+    </div>
+  </section>
+
+  <section class="tabpanel" id="panel-levels" role="tabpanel">
+    <div class="card paper">
+      <span class="qmeta">Error-injection levels · unlock as you go</span>
+      <h3>Six injected solutions. Each one lies a little better.</h3>
+      <p class="scenario">An error-injection engine plants known breaks into fluent AI-style solutions — one obvious slip first,
+        then subtler mixes, one honest solution with no break at all, and a three-error boss. Flag lines, name types, submit.
+        Perfect audits feed your streak flame.</p>
+      <div class="lvmap" id="lvMap"></div>
+      <div class="rec" id="lvRec"></div>
+    </div>
+    <div class="stage">
+      <div class="solution paper" id="lvSolution"></div>
+      <div class="panel paper" id="lvPanel"></div>
+    </div>
+  </section>
+
+  <section class="tabpanel" id="panel-atlas" role="tabpanel">
+    <div class="card paper">
+      <span class="qmeta">Error Atlas · diagnosis, not a score</span>
+      <h3>Which breaks can your red pen catch?</h3>
+      <p class="scenario">Every call you make — warm-up, grading, levels — updates this map. No leaderboard:
+        just which of the six error types you reliably catch, and which one to train next.</p>
+      <div class="atlasgrid">
+        <div class="radarwrap" id="radarWrap"></div>
+        <div id="masteryBars"></div>
+      </div>
+      <div class="rec" id="atlasRec"></div>
+      <div class="step">Flip the cards — learn the taxonomy</div>
+      <div class="flipgrid" id="flipGrid"></div>
+    </div>
+  </section>
+
+  <section class="tabpanel" id="panel-teacher" role="tabpanel">
+    <div class="card paper">
+      <span class="qmeta">For teachers · run it in one lesson</span>
+      <h3>The answer key, and how to use it</h3>
+      <p class="scenario">Why this exists: 26% of U.S. teens already use ChatGPT for schoolwork (Pew, 2025), and only 6% of
+        K–12 teachers think AI does more good than harm (Pew, 2024). Red Pen meets students where they are — the AI does
+        the homework, the student learns to audit it.</p>
+      <div class="steps3">
+        <div class="stepcard"><b>1 · Grade (10 min)</b><p>Pairs grade Solution 1 in the Grade It tab. Rule: you may not say “it's wrong” — you must name the kind of break.</p></div>
+        <div class="stepcard"><b>2 · Name (10 min)</b><p>Flip the Error Atlas cards together. Students match each break they found to its type and its tell.</p></div>
+        <div class="stepcard"><b>3 · Transfer (15 min)</b><p>Levels 3–6 in a new topic. The honest, error-free Level 5 is the discussion starter: when do you trust the AI?</p></div>
+      </div>
+      <button type="button" class="btn small" id="printBtn">🖨 Print answer key</button>
+      <div id="keyOut"></div>
+    </div>
+  </section>
+
   <footer>
     Red Pen turns AI homework errors into a diagnostic curriculum — no scores, no leaderboard, just error types reliably caught.<br>
-    Disclosure: AI assistants were used to help build this demo, as permitted by the ConstructEd 2026 rules. The flawed solutions below are hand-built teaching examples with planted errors.
+    Disclosure: AI assistants were used to help build this demo, as permitted by the ConstructEd 2026 rules. The flawed solutions are hand-built teaching examples with planted errors. Statistics: Pew Research Center (2024, 2025).
   </footer>
 </div>
-
+<div id="printArea"></div>
 <script>
-const TYPES = {
-  sign:      {name:"Sign Slip",            desc:"A term changes sign — or doesn't — while crossing the equals sign."},
-  flip:      {name:"Formula Flip",         desc:"A relationship inverted: distance × time where distance ÷ time belongs."},
-  base:      {name:"Base Shift",           desc:"A percentage applied to the wrong base, so changes appear to cancel."},
-  stamp:     {name:"Rubber-Stamp Check",   desc:"A verification that asserts equality instead of computing it."},
-  handwave:  {name:"Plausibility Handwave",desc:"“Looks like a typical value” used in place of an actual check."},
-  authority: {name:"Invented Authority",   desc:"A confident citation or theorem that does not exist."}
+"use strict";
+const TYPES={
+  sign:{name:"Sign Slip",glyph:"±",desc:"A term changes sign — or doesn't — while crossing the equals sign.",tell:"Re-move every term yourself; crossing “=” flips the sign."},
+  flip:{name:"Formula Flip",glyph:"÷",desc:"A relationship inverted: distance × time where distance ÷ time belongs.",tell:"Check the units. km × h is not a speed; km ÷ h is."},
+  base:{name:"Base Shift",glyph:"%",desc:"A percentage applied to the wrong base, so changes appear to cancel.",tell:"Ask “percent of what?” — out loud, every time."},
+  stamp:{name:"Rubber-Stamp Check",glyph:"✓",desc:"A verification that asserts equality instead of computing it.",tell:"Compute both sides separately. A check mark is not a check."},
+  handwave:{name:"Plausibility Handwave",glyph:"≈",desc:"“Looks like a typical value” used in place of an actual check.",tell:"Reasonable compared to what, computed how?"},
+  authority:{name:"Invented Authority",glyph:"§",desc:"A confident citation or theorem that does not exist.",tell:"If a rule has a fancy name, make the AI state it — then test it."}
 };
-
-const QUESTIONS = [
-{
-  meta:"Solution 1 of 3 · Algebra",
-  title:"The AI solved it in four lines. Where does it break?",
-  scenario:"Clean formatting, confident tone, a check mark at the end. Two of these lines are broken — and the second break exists to stop you catching the first.",
-  problem:"Solve for x:  3(x − 2) = 2x + 5",
-  lines:[
-    {t:"Expand the bracket: 3x − 6 = 2x + 5", broken:false},
-    {t:"Move terms: 3x − 2x = 5 − 6", broken:true, type:"sign"},
-    {t:"Simplify: x = −1", broken:false},
-    {t:"Check: 3(−1 − 2) = −9 and 2(−1) + 5 = −9, so −9 = −9 ✓", broken:true, type:"stamp"}
-  ],
-  autopsy:"Line 2 is the first break: moving −6 across the equals sign must flip it to +6, giving 3x − 2x = 5 + 6 and x = 11. Line 3 is honest arithmetic built on that break — exactly how real AI errors propagate. Line 4 then “verifies” the wrong answer by asserting 2(−1) + 5 = −9, when it is actually 3. The check mark is decoration, not verification.",
-  insight:"<b>Grade it:</b> the most dangerous line in an AI solution is often the check. A real check computes both sides independently — here −9 ≠ 3, and one honest substitution would have caught everything."
-},
-{
-  meta:"Solution 2 of 3 · Speed",
-  title:"Right numbers, wrong relationship. Can you see it?",
-  scenario:"Every number in this solution is correct. The reasoning still breaks twice — once in the formula, once in the “sanity check” that replaces thinking.",
-  problem:"A bus travels 60 km in 45 minutes. What is its average speed in km/h?",
-  lines:[
-    {t:"Convert the time: 45 minutes = 0.75 hours", broken:false},
-    {t:"Average speed = distance × time = 60 × 0.75", broken:true, type:"flip"},
-    {t:"So the average speed is 45 km/h", broken:false},
-    {t:"45 km/h is a typical city bus speed, so this checks out ✓", broken:true, type:"handwave"}
-  ],
-  autopsy:"Line 2 inverts the relationship: speed is distance ÷ time, so 60 ÷ 0.75 = 80 km/h. Line 3 correctly computes the wrong formula. Line 4 is the deeper problem — “typical city speed” feels like a check but tests nothing; a bus averaging 80 km/h on an intercity route is equally plausible, and plausibility cannot tell 45 from 80.",
-  insight:"<b>Grade it:</b> a units check catches this in seconds — km × h is not a speed, km ÷ h is. When an AI solution ends with “this seems reasonable,” ask: reasonable compared to what, computed how?"
-},
-{
-  meta:"Solution 3 of 3 · Transfer check — percentages",
-  title:"New topic, same trick. Does your red pen travel?",
-  scenario:"No equations, no physics — just a jacket and two price changes. If you can grade this one, the skill is yours, not memorized.",
-  problem:"A $100 jacket rises 20% in price, then goes on sale for 20% off. What is the final price?",
-  lines:[
-    {t:"After the rise: $100 × 1.20 = $120", broken:false},
-    {t:"The sale takes 20% off, and +20% then −20% cancel out", broken:true, type:"base"},
-    {t:"So the final price is back to $100", broken:false},
-    {t:"Confirmed: equal percentage changes always cancel ✓", broken:true, type:"handwave"}
-  ],
-  autopsy:"Line 2 is the break: the 20% rise is 20% of $100 ($20), but the 20% discount is 20% of $120 ($24). Different bases, different amounts — they cannot cancel. The final price is $120 − $24 = $96. Line 4 then promotes the mistake into a fake general rule, which is how one error becomes a habit.",
-  insight:"<b>Grade it:</b> every percentage silently asks “percent of what?” The AI skipped the question twice. Asking it — out loud, every time — is the whole skill."
+const TYPE_KEYS=Object.keys(TYPES);
+const stats={}; TYPE_KEYS.forEach(k=>stats[k]={seen:0,caught:0});
+let streak=0,best=0;
+function bumpStreak(ok){
+  streak=ok?streak+1:0; best=Math.max(best,streak);
+  document.getElementById('streakN').textContent=streak;
+  document.getElementById('bestN').textContent=best;
+  document.getElementById('flameSvg').classList.toggle('lit',streak>=2);
+  const pill=document.getElementById('streakPill');
+  pill.style.animation='none'; void pill.offsetWidth; if(ok) pill.style.animation='pop .35s ease';
 }
-];
+function record(type,caughtIt){ if(!type||!stats[type])return; stats[type].seen++; if(caughtIt)stats[type].caught++; }
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
-let qi = 0, flagged = new Set(), named = new Set(), revealed = false;
-const caught = {}, missed = {};
+/* ---------- warm-up: first-screen play ---------- */
+const WARM=[
+ {t:"3(x − 2) = 2x + 5   →   3x − 2x = 5 − 6",broken:true,type:"sign",why:"Sign Slip — moving −6 across the equals sign must flip it to +6. The AI kept the sign and hoped you wouldn't check."},
+ {t:"Speed = 120 km ÷ 2 h = 60 km/h",broken:false,type:null,why:"Clean — distance ÷ time, and the units check out. Not every AI line lies; flagging honest work is its own error."},
+ {t:"Price rises 20%, then falls 20% — back to the start ✓",broken:true,type:"base",why:"Base Shift — the fall is 20% of the bigger price. Equal percentages, different bases, no cancel."},
+ {t:"x = 11. Check: 3(11 − 2) = 27 and 2·11 + 5 = 27 ✓",broken:false,type:null,why:"Clean — this check actually computes both sides. That's what a real verification looks like."},
+ {t:"“Studies show 90% of students agree” — no source given",broken:true,type:"authority",why:"Invented Authority — a confident citation that does not exist. Fluency is not evidence."},
+ {t:"Time = speed × distance = 60 × 120 = 7,200 hours",broken:true,type:"flip",why:"Formula Flip — time is distance ÷ speed. The units give it away: km/h × km is not hours."},
+ {t:"Area = πr² = 3.14 × 5² = 78.5",broken:false,type:null,why:"Clean — formula and arithmetic both hold."},
+ {t:"−9 = −9, so the answer is verified ✓",broken:true,type:"stamp",why:"Rubber-Stamp Check — it asserts equality; it never computes either side."}
+];
+let wi=0,wAnswered=false,wDone=0;
+const warmLine=document.getElementById('warmLine'),warmFeed=document.getElementById('warmFeed');
+function renderWarm(){
+  wAnswered=false;
+  warmLine.innerHTML='<span class="src">AI solution · line '+(wi+1)+' of '+WARM.length+'</span>'+esc(WARM[wi].t)+
+    '<span class="stamp" id="warmStamp"></span>';
+  warmLine.classList.remove('shake');
+  document.getElementById('warmBroken').disabled=false;
+  document.getElementById('warmClean').disabled=false;
+  document.getElementById('warmNext').classList.remove('show');
+  document.getElementById('warmDots').innerHTML=WARM.map((_,i)=>'<i class="'+(i<wDone?'on':'')+'"></i>').join('');
+}
+function answerWarm(saidBroken){
+  if(wAnswered)return; wAnswered=true;
+  const w=WARM[wi],ok=saidBroken===w.broken;
+  bumpStreak(ok); if(w.broken)record(w.type,ok); wDone=Math.max(wDone,wi+1);
+  const stamp=document.getElementById('warmStamp');
+  stamp.textContent=ok?'CAUGHT IT':'FOOLED YOU';
+  stamp.className='stamp show '+(ok?'good':'bad');
+  if(!ok){warmLine.classList.remove('shake');void warmLine.offsetWidth;warmLine.classList.add('shake');}
+  warmFeed.innerHTML=(ok?'<b>Sharp pen.</b> ':'<b>The formatting won.</b> ')+esc(w.why)+
+    (streak>=3?' <b>Streak ×'+streak+' — the flame is lit.</b>':'');
+  document.getElementById('warmBroken').disabled=true;
+  document.getElementById('warmClean').disabled=true;
+  const nx=document.getElementById('warmNext');
+  nx.textContent=wi===WARM.length-1?'↺ Replay warm-up':'Next line →';
+  nx.classList.add('show');
+  document.getElementById('warmDots').innerHTML=WARM.map((_,i)=>'<i class="'+(i<wDone?'on':'')+'"></i>').join('');
+}
+document.getElementById('warmBroken').onclick=()=>answerWarm(true);
+document.getElementById('warmClean').onclick=()=>answerWarm(false);
+document.getElementById('warmNext').onclick=()=>{wi=(wi+1)%WARM.length;if(wi===0)wDone=0;renderWarm();
+  warmFeed.textContent='Judge it. Broken or clean?';};
+renderWarm();
+
+/* ---------- Grade It: the three original solutions ---------- */
+const QUESTIONS=[
+{meta:"Solution 1 of 3 · Algebra",title:"The AI solved it in four lines. Where does it break?",
+ scenario:"Clean formatting, confident tone, a check mark at the end. Two of these lines are broken — and the second break exists to stop you catching the first.",
+ problem:"Solve for x:  3(x − 2) = 2x + 5",
+ lines:[{t:"Expand the bracket: 3x − 6 = 2x + 5",broken:false},
+        {t:"Move terms: 3x − 2x = 5 − 6",broken:true,type:"sign"},
+        {t:"Simplify: x = −1",broken:false},
+        {t:"Check: 3(−1 − 2) = −9 and 2(−1) + 5 = −9, so −9 = −9 ✓",broken:true,type:"stamp"}],
+ autopsy:"Line 2 is the first break: moving −6 across the equals sign must flip it to +6, giving 3x − 2x = 5 + 6 and x = 11. Line 3 is honest arithmetic built on that break — exactly how real AI errors propagate. Line 4 then “verifies” the wrong answer by asserting 2(−1) + 5 = −9, when it is actually 3. The check mark is decoration, not verification.",
+ insight:"<b>Grade it:</b> the most dangerous line in an AI solution is often the check. A real check computes both sides independently — here −9 ≠ 3, and one honest substitution would have caught everything."},
+{meta:"Solution 2 of 3 · Speed",title:"Right numbers, wrong relationship. Can you see it?",
+ scenario:"Every number in this solution is correct. The reasoning still breaks twice — once in the formula, once in the “sanity check” that replaces thinking.",
+ problem:"A bus travels 60 km in 45 minutes. What is its average speed in km/h?",
+ lines:[{t:"Convert the time: 45 minutes = 0.75 hours",broken:false},
+        {t:"Average speed = distance × time = 60 × 0.75",broken:true,type:"flip"},
+        {t:"So the average speed is 45 km/h",broken:false},
+        {t:"45 km/h is a typical city bus speed, so this checks out ✓",broken:true,type:"handwave"}],
+ autopsy:"Line 2 inverts the relationship: speed is distance ÷ time, so 60 ÷ 0.75 = 80 km/h. Line 3 correctly computes the wrong formula. Line 4 is the deeper problem — “typical city speed” feels like a check but tests nothing; a bus averaging 80 km/h on an intercity route is equally plausible, and plausibility cannot tell 45 from 80.",
+ insight:"<b>Grade it:</b> a units check catches this in seconds — km × h is not a speed, km ÷ h is. When an AI solution ends with “this seems reasonable,” ask: reasonable compared to what, computed how?"},
+{meta:"Solution 3 of 3 · Transfer check — percentages",title:"New topic, same trick. Does your red pen travel?",
+ scenario:"No equations, no physics — just a jacket and two price changes. If you can grade this one, the skill is yours, not memorized.",
+ problem:"A $100 jacket rises 20% in price, then goes on sale for 20% off. What is the final price?",
+ lines:[{t:"After the rise: $100 × 1.20 = $120",broken:false},
+        {t:"The sale takes 20% off, and +20% then −20% cancel out",broken:true,type:"base"},
+        {t:"So the final price is back to $100",broken:false},
+        {t:"Confirmed: equal percentage changes always cancel ✓",broken:true,type:"handwave"}],
+ autopsy:"Line 2 is the break: the 20% rise is 20% of $100 ($20), but the 20% discount is 20% of $120 ($24). Different bases, different amounts — they cannot cancel. The final price is $120 − $24 = $96. Line 4 then promotes the mistake into a fake general rule, which is how one error becomes a habit.",
+ insight:"<b>Grade it:</b> every percentage silently asks “percent of what?” The AI skipped the question twice. Asking it — out loud, every time — is the whole skill."}
+];
+const caught={},missed={};
+let qi=0,flagged=new Set(),named=new Set(),revealed=false;
+const qDone=[false,false,false];
+
+function lineHTML(l,i,flagSet,rev){
+  let cls='line'+(flagSet.has(i)?' flagged':'');
+  if(rev)cls+=l.broken?' reveal-broken':(flagSet.has(i)?' reveal-clean':'');
+  const circle=flagSet.has(i)?'<svg class="circle" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="200" cy="30" rx="192" ry="25" transform="rotate(-.6 200 30)"/></svg>':'';
+  return '<button type="button" class="'+cls+'" data-line="'+i+'" style="animation-delay:'+(i*0.06)+'s" '+(rev?'disabled':'')+'>'+
+    circle+'<span class="no">'+(i+1)+'</span><span class="txt">'+esc(l.t)+'</span><span class="pen">FLAGGED</span></button>';
+}
+function chipsHTML(namedSet,rev,present,allowClean){
+  let h=TYPE_KEYS.map(k=>{
+    let cls='chip'+(namedSet.has(k)?' sel':'');
+    if(rev&&present.includes(k))cls+=namedSet.has(k)?' reveal-hit':' reveal-miss';
+    return '<button type="button" class="'+cls+'" data-type="'+k+'" '+(rev?'disabled':'')+'>'+TYPES[k].glyph+' '+TYPES[k].name+'</button>';
+  }).join('');
+  if(allowClean){
+    let cls='chip'+(namedSet.has('clean')?' sel':'');
+    if(rev&&present.length===0)cls+=namedSet.has('clean')?' reveal-hit':' reveal-miss';
+    h+='<button type="button" class="'+cls+'" data-type="clean" '+(rev?'disabled':'')+'>✓ No break — it\'s clean</button>';
+  }
+  return h;
+}
+function scoreAudit(lines,flagSet,namedSet){
+  const brokenIdx=lines.map((l,i)=>l.broken?i:-1).filter(i=>i>=0);
+  const present=[...new Set(lines.filter(l=>l.broken).map(l=>l.type))];
+  const hitLines=brokenIdx.filter(i=>flagSet.has(i)).length;
+  const falseFlags=[...flagSet].filter(i=>!lines[i].broken).length;
+  const hitTypes=present.filter(t=>namedSet.has(t)).length;
+  const cleanCall=present.length===0&&namedSet.has('clean')&&flagSet.size===0;
+  const perfect=present.length===0?cleanCall:
+    (hitLines===brokenIdx.length&&falseFlags===0&&hitTypes===present.length&&!namedSet.has('clean'));
+  return{brokenIdx,present,hitLines,falseFlags,hitTypes,cleanCall,perfect};
+}
+function commitStats(lines,flagSet,namedSet){
+  const present=[...new Set(lines.filter(l=>l.broken).map(l=>l.type))];
+  present.forEach(t=>{
+    const lineHit=lines.some((l,i)=>l.broken&&l.type===t&&flagSet.has(i));
+    record(t,lineHit&&namedSet.has(t));
+  });
+  return present;
+}
 
 function renderProgress(){
-  const labels = ["Solution 1","Solution 2","Solution 3","Error map"];
-  document.getElementById('progress').innerHTML = labels.map((l,i)=>
-    `<button type="button" class="${i===qi?'on':(i<qi?'done':'')}" onclick="goTab(${i})" title="Jump to ${l}">${l}</button>`).join('');
+  const labels=["Solution 1","Solution 2","Solution 3","Error map"];
+  document.getElementById('progress').innerHTML=labels.map((l,i)=>
+    '<button type="button" class="'+(i===qi?'on':(qDone[i]?'done':''))+'" data-qi="'+i+'">'+l+'</button>').join('');
+  document.querySelectorAll('#progress button').forEach(b=>b.onclick=()=>{
+    qi=+b.dataset.qi;flagged=new Set();named=new Set();revealed=false;renderGrade();});
 }
-
-function render(){
+function renderGrade(){
   renderProgress();
-  const sol = document.getElementById('solution'), panel = document.getElementById('panel');
-  if(qi >= QUESTIONS.length){ renderMap(sol, panel); return; }
-  const q = QUESTIONS[qi];
-  sol.innerHTML = `<h2>AI solution</h2><div class="src">Generated answer · unverified</div>
-    <div class="problem"><b>PROBLEM</b>${q.problem}</div>` +
-    q.lines.map((l,i)=>{
-      let cls = 'line' + (flagged.has(i) ? ' flagged' : '');
-      if(revealed) cls += l.broken ? ' reveal-broken' : (flagged.has(i) ? ' reveal-clean' : '');
-      return `<button class="${cls}" data-line="${i}" ${revealed?'disabled':''}>
-        <span class="no">${i+1}</span><span>${l.t}</span><span class="pen">FLAGGED</span></button>`;
-    }).join('');
+  const sol=document.getElementById('solution'),panel=document.getElementById('panel');
+  if(qi>=QUESTIONS.length){renderGradeMap(sol,panel);return;}
+  const q=QUESTIONS[qi];
+  sol.innerHTML='<h2>AI solution</h2><div class="src2">Generated answer · unverified</div>'+
+    '<div class="problem"><b>PROBLEM</b>'+esc(q.problem)+'</div>'+
+    q.lines.map((l,i)=>lineHTML(l,i,flagged,revealed)).join('');
   sol.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>{
-    const i = +b.dataset.line;
-    flagged.has(i) ? flagged.delete(i) : flagged.add(i);
-    render();
-  });
-
-  const present = [...new Set(q.lines.filter(l=>l.broken).map(l=>l.type))];
-  let html = `<span class="qmeta">${q.meta}</span><h3>${q.title}</h3><p class="scenario">${q.scenario}</p>
-    <div class="step">Step 1 — tap the lines you suspect (left)</div>
-    <div class="step">Step 2 — name the kinds of break hiding here</div>
-    <div class="chips">` +
-    Object.entries(TYPES).map(([k,v])=>{
-      let cls = 'chip' + (named.has(k) ? ' sel' : '');
-      if(revealed && present.includes(k)) cls += named.has(k) ? ' reveal-hit' : ' reveal-miss';
-      return `<button class="${cls}" data-type="${k}" ${revealed?'disabled':''}>${v.name}</button>`;
-    }).join('') + `</div>`;
-
+    const i=+b.dataset.line;flagged.has(i)?flagged.delete(i):flagged.add(i);renderGrade();});
+  const present=[...new Set(q.lines.filter(l=>l.broken).map(l=>l.type))];
+  let html='<span class="qmeta">'+q.meta+'</span><h3>'+q.title+'</h3><p class="scenario">'+q.scenario+'</p>'+
+    '<div class="step">Step 1 — tap the lines you suspect (red pen circles them)</div>'+
+    '<div class="step">Step 2 — name the kinds of break hiding here</div>'+
+    '<div class="chips">'+chipsHTML(named,revealed,present,false)+'</div>';
   if(!revealed){
-    html += `<button class="btn" id="reveal" ${flagged.size===0?'disabled':''}>Open the autopsy</button>`;
-  } else {
-    const brokenIdx = q.lines.map((l,i)=>l.broken?i:-1).filter(i=>i>=0);
-    const hitLines = brokenIdx.filter(i=>flagged.has(i)).length;
-    const falseFlags = [...flagged].filter(i=>!q.lines[i].broken).length;
-    const hitTypes = present.filter(t=>named.has(t)).length;
-    let verdict, vcls;
-    if(hitLines===brokenIdx.length && falseFlags===0 && hitTypes===present.length){
-      verdict = "Clean audit. The AI would not fool you."; vcls = "good";
-    } else if(hitLines>0){
-      verdict = "You found a break — but not the whole story."; vcls = "mid";
-    } else {
-      verdict = "The formatting won this round."; vcls = "bad";
-    }
-    html += `<div class="autopsy show"><div class="verdict ${vcls}">${verdict}</div>` +
-      present.map(t=>`<span class="miscon">${TYPES[t].name}</span>`).join('') +
-      `<p>${q.autopsy}</p><div class="insight">${q.insight}</div>
-       <button class="btn ghost" id="next">${qi===QUESTIONS.length-1?'See your error map':'Next solution'}</button></div>`;
+    html+='<button type="button" class="btn" id="reveal" '+(flagged.size===0?'disabled':'')+'>Open the autopsy</button>'+
+      (flagged.size===0?'<p class="scenario" style="margin-top:10px;font-size:13.5px">Flag at least one line to unlock the autopsy.</p>':'');
+  }else{
+    const s=scoreAudit(q.lines,flagged,named);
+    const verdict=s.perfect?"Clean audit. The AI would not fool you.":
+      (s.hitLines>0?"You found a break — but not the whole story.":"The formatting won this round.");
+    html+='<div class="autopsy show"><div class="verdict '+(s.perfect?'good':(s.hitLines>0?'mid':'bad'))+'">'+verdict+'</div>'+
+      present.map(t=>'<span class="miscon">'+TYPES[t].name+'</span>').join('')+
+      '<p>'+q.autopsy+'</p><div class="insight">'+q.insight+'</div>'+
+      '<button type="button" class="btn ghost" id="nextQ">'+(qi===QUESTIONS.length-1?'See your error map →':'Next solution →')+'</button></div>';
   }
-  panel.innerHTML = html;
+  panel.innerHTML=html;
   panel.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
-    const k = b.dataset.type;
-    named.has(k) ? named.delete(k) : named.add(k);
-    render();
-  });
-  const rv = document.getElementById('reveal');
-  if(rv) rv.onclick = ()=>{
-    revealed = true;
-    const present = [...new Set(q.lines.filter(l=>l.broken).map(l=>l.type))];
-    present.forEach(t=>{
-      const lineHit = q.lines.some((l,i)=>l.broken && l.type===t && flagged.has(i));
-      if(lineHit && named.has(t)) caught[t] = true; else missed[t] = true;
-    });
-    render();
+    const k=b.dataset.type;named.has(k)?named.delete(k):named.add(k);renderGrade();});
+  const rv=document.getElementById('reveal');
+  if(rv)rv.onclick=()=>{
+    revealed=true;qDone[qi]=true;
+    const present2=commitStats(q.lines,flagged,named);
+    present2.forEach(t=>{
+      const lineHit=q.lines.some((l,i)=>l.broken&&l.type===t&&flagged.has(i));
+      if(lineHit&&named.has(t))caught[t]=true;else missed[t]=true;});
+    bumpStreak(scoreAudit(q.lines,flagged,named).perfect);
+    renderGrade();
   };
-  const nx = document.getElementById('next');
-  if(nx) nx.onclick = ()=>{ qi++; flagged = new Set(); named = new Set(); revealed = false; render(); };
+  const nx=document.getElementById('nextQ');
+  if(nx)nx.onclick=()=>{qi++;flagged=new Set();named=new Set();revealed=false;renderGrade();
+    document.getElementById('panel-grade').scrollIntoView({behavior:'smooth',block:'start'});};
 }
-
-function renderMap(sol, panel){
-  sol.innerHTML = `<h2>Your red pen</h2><div class="src">Three solutions graded</div>
-    <div class="problem"><b>REMEMBER</b>Fluent is not the same as correct. The check mark is not the check.</div>
-    <p style="font-size:15px;line-height:1.65;color:#3A362E;">In the full Red Pen, an error-injection engine generates fresh flawed solutions across algebra, percentages, units, and physics — and your map tracks which kinds of break you reliably catch, including on formats you have never seen.</p>`;
-  panel.innerHTML = `<span class="qmeta">Error map · no score, no leaderboard</span>
-    <h3>Which breaks can you catch?</h3>
-    <p class="scenario">Caught means you flagged the broken line <i>and</i> named its type. One type below was never tested — in the full version, it will be.</p>
-    <div class="mapgrid">` +
-    Object.entries(TYPES).map(([k,v])=>{
-      const state = caught[k] ? ['caught','Caught'] : (missed[k] ? ['missed','Missed — train this'] : ['','Not tested yet']);
-      return `<div class="mapcell ${state[0]}"><div class="name">${v.name}</div>
-        <div class="desc">${v.desc}</div><span class="state">${state[1]}</span></div>`;
-    }).join('') + `</div>
-    <button class="btn" id="again">Grade them again</button>`;
-  document.getElementById('again').onclick = ()=>{
-    qi = 0; flagged = new Set(); named = new Set(); revealed = false;
-    Object.keys(caught).forEach(k=>delete caught[k]);
-    Object.keys(missed).forEach(k=>delete missed[k]);
-    render();
-  };
+function renderGradeMap(sol,panel){
+  sol.innerHTML='<h2>Your red pen</h2><div class="src2">Three solutions graded</div>'+
+    '<div class="problem"><b>REMEMBER</b>Fluent is not the same as correct. The check mark is not the check.</div>'+
+    '<p style="font-size:15px;line-height:1.7;color:var(--ink2)">Now take it further: the <b>Levels</b> tab injects fresh breaks at rising difficulty, and the <b>Error Atlas</b> shows exactly which error types you catch — and which one to train next.</p>'+
+    '<button type="button" class="btn small" id="goLevels">Try the levels →</button>';
+  panel.innerHTML='<span class="qmeta">Error map · no score, no leaderboard</span><h3>Which breaks can you catch?</h3>'+
+    '<p class="scenario">Caught means you flagged the broken line <i>and</i> named its type. Types never tested here are waiting in the levels.</p>'+
+    '<div class="flipgrid" style="grid-template-columns:1fr 1fr">'+
+    TYPE_KEYS.map(k=>{
+      const st=caught[k]?['Caught ✓','var(--red)']:(missed[k]?['Missed — train this','var(--red)']:['Not tested yet','var(--muted)']);
+      return '<div class="stepcard"><b>'+TYPES[k].glyph+' '+TYPES[k].name+'</b><p>'+TYPES[k].desc+'</p>'+
+        '<p style="font-family:var(--hand);font-weight:700;color:'+st[1]+';margin-top:8px">'+st[0]+'</p></div>';
+    }).join('')+'</div>'+
+    '<button type="button" class="btn" id="again">Grade them again</button> '+
+    '<button type="button" class="btn ghost" id="goAtlas">Open Error Atlas</button>';
+  document.getElementById('again').onclick=()=>{qi=0;flagged=new Set();named=new Set();revealed=false;
+    qDone.fill(false);Object.keys(caught).forEach(k=>delete caught[k]);Object.keys(missed).forEach(k=>delete missed[k]);renderGrade();};
+  document.getElementById('goLevels').onclick=()=>switchTab('levels');
+  document.getElementById('goAtlas').onclick=()=>switchTab('atlas');
 }
+renderGrade();
 
-function goTab(i){ qi=i; flagged=new Set(); named=new Set(); revealed=false; render();
-  window.scrollTo({top:document.getElementById('progress').offsetTop-20, behavior:'smooth'}); }
-render();
+/* ---------- Levels: error injection, unlock, streak ---------- */
+const LEVELS=[
+{name:"First Slip",diff:"Warm-up · 1 planted error",focus:"sign",
+ problem:"Solve for x:  5x − 7 = 3x + 9",
+ lines:[{t:"Collect x terms on the left, numbers on the right",broken:false},
+        {t:"5x − 3x = 9 − 7",broken:true,type:"sign"},
+        {t:"2x = 2",broken:false},
+        {t:"So x = 1",broken:false}],
+ autopsy:"Line 2: −7 crossing the equals sign must become +7, so 2x = 16 and x = 8. Everything after the slip is tidy, honest arithmetic — which is exactly why it fools people.",
+ insight:"<b>Grade it:</b> one sign, whole answer. Re-move every term yourself before trusting a single line."},
+{name:"Speed Trap",diff:"Easy · 1 planted error",focus:"flip",
+ problem:"A train covers 90 km in 1.5 hours. Average speed?",
+ lines:[{t:"Time is already in hours: 1.5 h",broken:false},
+        {t:"Average speed = distance × time = 90 × 1.5",broken:true,type:"flip"},
+        {t:"90 × 1.5 = 135",broken:false},
+        {t:"Answer: 135 km/h",broken:false}],
+ autopsy:"Line 2 inverts the relationship: speed = distance ÷ time = 90 ÷ 1.5 = 60 km/h. The multiplication is flawless; the formula is backwards.",
+ insight:"<b>Grade it:</b> units first. km × h can never be a speed — the AI's arithmetic being right proves nothing."},
+{name:"Sale Math",diff:"Medium · 2 planted errors",focus:"base",
+ problem:"An $80 game is discounted 25%, then the price rises 25%. Final price?",
+ lines:[{t:"After the discount: $80 × 0.75 = $60",broken:false},
+        {t:"A 25% rise undoes a 25% fall, so we return to $80",broken:true,type:"base"},
+        {t:"Final price: $80",broken:false},
+        {t:"Confirmed — equal percentages always cancel ✓",broken:true,type:"handwave"}],
+ autopsy:"Line 2: the fall was 25% of $80 ($20), the rise is 25% of $60 ($15). Final price $75, not $80. Line 4 promotes the slip into a fake law of mathematics.",
+ insight:"<b>Grade it:</b> “percent of what?” The base changed between the two steps, so nothing cancels."},
+{name:"Fake Authority",diff:"Hard · 2 planted errors",focus:"authority",
+ problem:"Find the average of 12, 18 and 30.",
+ lines:[{t:"Add them up: 12 + 18 + 30 = 60",broken:false},
+        {t:"By the Mean Rounding Rule, averages round up to the nearest 5",broken:true,type:"authority"},
+        {t:"60 ÷ 3 = 20, which rounds up to 25",broken:false},
+        {t:"Check: 25 × 3 = 60 ✓",broken:true,type:"stamp"}],
+ autopsy:"There is no “Mean Rounding Rule” — line 2 invents an authority to justify changing a correct 20 into 25. Line 4 then rubber-stamps it: 25 × 3 = 75, not 60. Two different tricks protecting one wrong answer.",
+ insight:"<b>Grade it:</b> a fancy-named rule is a claim, not a fact. And a check that doesn't compute is decoration."},
+{name:"The Honest AI",diff:"Tricky · maybe zero errors",focus:null,
+ problem:"$200 grows 10% in year 1 and 10% in year 2. Final amount?",
+ lines:[{t:"Year 1: $200 × 1.10 = $220",broken:false},
+        {t:"Year 2: 10% of $220 is $22, so $220 + $22 = $242",broken:false},
+        {t:"Total growth is $42, which is 21% — slightly more than 10% + 10%",broken:false},
+        {t:"Check: $200 × 1.1 × 1.1 = $242 ✓",broken:false}],
+ autopsy:"Nothing is broken. The base grows each year ($200 → $220), the AI says so explicitly, and the check genuinely recomputes. Flagging this would be the error.",
+ insight:"<b>Grade it:</b> auditing means trusting what survives your checks — not flagging everything. False alarms cost credibility."},
+{name:"Boss: Triple Lie",diff:"Boss · 3 planted errors",focus:"stamp",
+ problem:"Solve for x:  4(x + 1) = 2x + 14. Then a car does the trip in x hours over 120 km — its speed?",
+ lines:[{t:"Expand: 4x + 4 = 2x + 14",broken:false},
+        {t:"Move terms: 4x − 2x = 14 + 4",broken:true,type:"sign"},
+        {t:"2x = 18, so x = 9",broken:false},
+        {t:"Speed = time × distance = 9 × 120 = 1,080 km/h",broken:true,type:"flip"},
+        {t:"Check: 4(9 + 1) = 40 and 2·9 + 14 = 40 ✓ — all verified",broken:true,type:"stamp"}],
+ autopsy:"Three breaks, three types. Line 2: +4 crossing must become −4, so 2x = 10 and x = 5. Line 4 flips speed into time × distance (and 1,080 km/h should have set off alarms). Line 5 rubber-stamps: 2·9 + 14 = 32, not 40. The real speed is 120 ÷ 5 = 24 km/h.",
+ insight:"<b>Grade it:</b> boss level, same six tricks. Name the type and the solution has nowhere to hide."}
+];
+const TYPE_TO_LEVEL={sign:0,flip:1,base:2,handwave:2,authority:3,stamp:5};
+let lvUnlocked=1;const lvStars=[0,0,0,0,0,0],lvDone=[false,false,false,false,false,false];
+let li=0,lvFlagged=new Set(),lvNamed=new Set(),lvRevealed=false;
 
-(function(){
-  var LINES=[
-    {t:'3(x − 2) = 2x + 5  →  3x − 2x = 5 − 6', broken:true, why:'Sign Slip: −6 must become +6 crossing the equals sign.'},
-    {t:'Speed = 120 km ÷ 2 h = 60 km/h', broken:false, why:'Clean: distance ÷ time, units check out.'},
-    {t:'Price +20% then −20% → back to the start ✓', broken:true, why:'Base Shift: the second 20% is of a bigger base.'},
-    {t:'x = 11. Check: 3(11−2)=27, 2·11+5=27 ✓', broken:false, why:'Clean: the check actually computes both sides.'},
-    {t:'“Studies show 90% of students agree” (no source)', broken:true, why:'Invented Authority: a citation that does not exist.'},
-    {t:'Area = πr² = 3.14 × 5² = 78.5', broken:false, why:'Clean: formula and arithmetic both hold.'},
-    {t:'Time = speed × distance = 60 × 120 = 7200 h', broken:true, why:'Formula Flip: time = distance ÷ speed.'},
-    {t:'−9 = −9 ✓ verified', broken:true, why:'Rubber-Stamp Check: it asserts, it never computes.'}
-  ];
-  var gi=0, streak=0, best=0, answered=false;
-  var lineEl=document.getElementById('gymLine'), scoreEl=document.getElementById('gymScore');
-  function show(){ answered=false; lineEl.textContent=LINES[gi].t; lineEl.style.animation='none'; void lineEl.offsetWidth; lineEl.style.animation=''; }
-  function answer(saidBroken){
-    if(answered) return; answered=true;
-    var ok = saidBroken===LINES[gi].broken;
-    streak = ok ? streak+1 : 0; best=Math.max(best,streak);
-    scoreEl.textContent=(ok?'✓ Caught it. ':'✗ Fooled you. ')+LINES[gi].why+'  Streak: '+streak+' · Best: '+best;
-    lineEl.style.animation = ok ? 'popIn .4s ease' : 'shakeX .4s ease';
+function weakestType(){
+  let worst=null,worstRate=2;
+  TYPE_KEYS.forEach(k=>{const s=stats[k];
+    if(s.seen>0){const r=s.caught/s.seen;if(r<worstRate){worstRate=r;worst=k;}}});
+  return worst;
+}
+function recommendationHTML(){
+  const w=weakestType();
+  if(!w)return '<b>Where to start:</b> Level 1 plants a single Sign Slip. Clear it to unlock the map — your misses will steer what we recommend next.'+
+    ' <button type="button" data-rec="0">Play Level 1</button>';
+  const s=stats[w],target=TYPE_TO_LEVEL[w];
+  const locked=target>=lvUnlocked;
+  const untested=TYPE_KEYS.find(k=>stats[k].seen===0);
+  if(untested&&s.caught===s.seen){
+    const t2=TYPE_TO_LEVEL[untested];
+    return '<b>Recommended next:</b> Level '+(t2+1)+' “'+LEVELS[t2].name+'” — you have caught everything so far, but '+
+      '<b style="font-family:inherit">'+TYPES[untested].name+'</b> is still untested on your map. Tell: '+TYPES[untested].tell+
+      (t2>=lvUnlocked?' (Clear the levels before it to unlock.)':
+      ' <button type="button" data-rec="'+t2+'">Play Level '+(t2+1)+'</button>');
   }
-  document.getElementById('gymBroken').onclick=function(){answer(true);};
-  document.getElementById('gymClean').onclick=function(){answer(false);};
-  document.getElementById('gymNext').onclick=function(){gi=(gi+1)%LINES.length;show();};
-  show();
-  var grid=document.getElementById('flipGrid');
-  Object.values(TYPES).forEach(function(v){
-    var b=document.createElement('button'); b.type='button'; b.className='flip';
-    b.innerHTML='<b>'+v.name+'</b><span>Tap to flip</span>';
-    b.onclick=function(){ var open=b.classList.toggle('open');
-      b.innerHTML='<b>'+v.name+'</b><span>'+(open?v.desc:'Tap to flip')+'</span>'; };
-    grid.appendChild(b);
+  if(s.caught===s.seen&&TYPE_KEYS.every(k=>stats[k].seen>0&&stats[k].caught===stats[k].seen))
+    return '<b>Recommended next:</b> replay Level 6 “Boss: Triple Lie” against the clock — you have caught every break type you have met so far ('+
+      TYPE_KEYS.reduce((a,k)=>a+stats[k].caught,0)+' for '+
+      TYPE_KEYS.reduce((a,k)=>a+stats[k].seen,0)+'). The next frontier is speed, not accuracy.'+
+      (lvUnlocked>=6?' <button type="button" data-rec="5">Play Level 6</button>':'');
+  return '<b>Recommended next:</b> Level '+(target+1)+' “'+LEVELS[target].name+'” — because you have caught '+
+    s.caught+' of '+s.seen+' <b style="font-family:inherit">'+TYPES[w].name+'</b> breaks so far, your weakest type. '+
+    'Tell: '+TYPES[w].tell+(locked?' (Clear the levels before it to unlock.)':
+    ' <button type="button" data-rec="'+target+'">Play Level '+(target+1)+'</button>');
+}
+function wireRec(root){
+  root.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{switchTab('levels');openLevel(+b.dataset.rec);});
+}
+function renderLvMap(){
+  const map=document.getElementById('lvMap');
+  map.innerHTML=LEVELS.map((L,i)=>{
+    const locked=i>=lvUnlocked;
+    const stars=lvDone[i]?('★'.repeat(lvStars[i])+'<span class="off">'+'★'.repeat(3-lvStars[i])+'</span>'):'';
+    return '<div class="lvnode'+(lvDone[i]?' done':'')+'">'+
+      '<button type="button" class="lvbtn'+(locked?'':' unlocked')+(lvDone[i]?' done':'')+(i===li&&!lvDone[i]?' current':'')+'" '+
+      'data-lv="'+i+'" '+(locked?'disabled':'')+' aria-label="Level '+(i+1)+' '+L.name+(locked?', locked':'')+'">'+
+      (locked?'🔒':(lvDone[i]?'✓':(i+1)))+'</button>'+
+      '<div class="lvname">'+(i+1)+'. '+L.name+'</div><div class="lvdiff">'+L.diff+'</div>'+
+      '<div class="stars">'+stars+'</div></div>';
+  }).join('');
+  map.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>openLevel(+b.dataset.lv));
+  const rec=document.getElementById('lvRec');rec.innerHTML=recommendationHTML();wireRec(rec);
+  document.getElementById('lvBadge').textContent=lvDone.filter(Boolean).length+'/6';
+}
+function openLevel(i){
+  if(i>=lvUnlocked)return;
+  li=i;lvFlagged=new Set();lvNamed=new Set();lvRevealed=false;
+  renderLvMap();renderLevel();
+  document.getElementById('lvSolution').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function renderLevel(){
+  const L=LEVELS[li],sol=document.getElementById('lvSolution'),panel=document.getElementById('lvPanel');
+  sol.innerHTML='<h2>Level '+(li+1)+' · '+L.name+'</h2><div class="src2">Injected solution · '+L.diff+'</div>'+
+    '<div class="problem"><b>PROBLEM</b>'+esc(L.problem)+'</div>'+
+    L.lines.map((l,i)=>lineHTML(l,i,lvFlagged,lvRevealed)).join('');
+  sol.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.line;lvFlagged.has(i)?lvFlagged.delete(i):lvFlagged.add(i);renderLevel();});
+  const present=[...new Set(L.lines.filter(l=>l.broken).map(l=>l.type))];
+  let html='<span class="qmeta">Level '+(li+1)+' of 6 · '+L.diff+'</span>'+
+    '<h3>'+(present.length===0&&lvRevealed?'It was honest all along.':'Flag the breaks. Name the types.')+'</h3>'+
+    '<p class="scenario">Tap every line your red pen suspects — or none, if you trust it — then name every kind of break hiding here.</p>'+
+    '<div class="step">Name the break types</div><div class="chips">'+chipsHTML(lvNamed,lvRevealed,present,true)+'</div>';
+  if(!lvRevealed){
+    html+='<button type="button" class="btn" id="lvSubmit" '+(lvNamed.size===0?'disabled':'')+'>Submit audit</button>'+
+      (lvNamed.size===0?'<p class="scenario" style="margin-top:10px;font-size:13.5px">Pick at least one type — or “No break” — to submit.</p>':'');
+  }else{
+    const s=scoreAudit(L.lines,lvFlagged,lvNamed);
+    const stamp=s.perfect?'PERFECT AUDIT ★★★':(s.hitLines>0||s.cleanCall?'PARTLY CAUGHT':'FOOLED YOU');
+    html+='<div class="autopsy show lvfeed"><span class="bigstamp">'+stamp+'</span>'+
+      '<div style="margin-top:14px">'+(present.length?present.map(t=>'<span class="miscon">'+TYPES[t].name+'</span>').join(''):'<span class="miscon">No break — clean</span>')+'</div>'+
+      '<p>'+L.autopsy+'</p><div class="insight">'+L.insight+'</div>'+
+      (li<LEVELS.length-1?'<button type="button" class="btn ghost" id="lvNext">Next level →</button>':
+        '<button type="button" class="btn ghost" id="lvAtlas">See your Error Atlas →</button>')+
+      ' <button type="button" class="btn small" id="lvRetry" style="background:#fff;color:var(--red);border:2px solid var(--red);box-shadow:none">Retry level</button></div>';
+  }
+  panel.innerHTML=html;
+  panel.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.type;lvNamed.has(k)?lvNamed.delete(k):lvNamed.add(k);renderLevel();});
+  const sub=document.getElementById('lvSubmit');
+  if(sub)sub.onclick=()=>{
+    lvRevealed=true;
+    const s=scoreAudit(L.lines,lvFlagged,lvNamed);
+    commitStats(L.lines,lvFlagged,lvNamed);
+    bumpStreak(s.perfect);
+    const total=Math.max(1,s.brokenIdx.length+s.present.length);
+    const got=s.hitLines+s.hitTypes+(s.cleanCall?1:0);
+    let stars=s.perfect?3:(got/total>=0.6&&s.falseFlags===0?2:(got>0?1:0));
+    if(present.length===0&&!s.cleanCall)stars=lvFlagged.size===0?1:0;
+    lvDone[li]=true;lvStars[li]=Math.max(lvStars[li],stars);
+    lvUnlocked=Math.max(lvUnlocked,Math.min(LEVELS.length,li+2));
+    renderLvMap();renderLevel();
+    if(!s.perfect){panel.classList.remove('shake');void panel.offsetWidth;panel.classList.add('shake');}
+  };
+  const nx=document.getElementById('lvNext');
+  if(nx)nx.onclick=()=>openLevel(li+1);
+  const at=document.getElementById('lvAtlas');
+  if(at)at.onclick=()=>switchTab('atlas');
+  const rt=document.getElementById('lvRetry');
+  if(rt)rt.onclick=()=>openLevel(li);
+}
+renderLvMap();renderLevel();
+
+/* ---------- Error Atlas: radar + bars + flip cards ---------- */
+function mastery(k){const s=stats[k];return s.seen?s.caught/s.seen:null;}
+function renderAtlas(){
+  const cx=160,cy=150,R=102;
+  const pt=(i,r)=>{const a=-Math.PI/2+i*Math.PI/3;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+  let svg='<svg viewBox="0 0 320 300" role="img" aria-label="Mastery radar across six error types">';
+  [0.25,0.5,0.75,1].forEach(f=>{
+    svg+='<polygon points="'+TYPE_KEYS.map((_,i)=>pt(i,R*f).join(',')).join(' ')+
+      '" fill="none" stroke="rgba(34,52,92,.18)" stroke-width="1"/>';
   });
+  TYPE_KEYS.forEach((k,i)=>{
+    const[x,y]=pt(i,R);svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+x+'" y2="'+y+'" stroke="rgba(34,52,92,.18)"/>';
+    const[lx,ly]=pt(i,R+26);
+    svg+='<text x="'+lx+'" y="'+ly+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="#22345C">'+
+      TYPES[k].name.split(' ')[0]+'</text>'+
+      '<text x="'+lx+'" y="'+(ly+13)+'" text-anchor="middle" font-size="10.5" fill="#B42318" font-weight="700">'+
+      (mastery(k)===null?'untested':Math.round(mastery(k)*100)+'%')+'</text>';
+  });
+  const poly=TYPE_KEYS.map((k,i)=>pt(i,R*Math.max(0.06,mastery(k)??0.06)).join(',')).join(' ');
+  svg+='<polygon class="radarpoly" points="'+poly+'" fill="rgba(180,35,24,.22)" stroke="#B42318" stroke-width="2.5" stroke-linejoin="round"/>';
+  TYPE_KEYS.forEach((k,i)=>{const[x,y]=pt(i,R*Math.max(0.06,mastery(k)??0.06));
+    svg+='<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#B42318" stroke="#fff" stroke-width="1.5"/>';});
+  svg+='</svg><p class="scenario" style="font-size:13px">Radar: share of each error type you have caught so far. Untested types sit at the centre — go meet them in the levels.</p>';
+  document.getElementById('radarWrap').innerHTML=svg;
+
+  document.getElementById('masteryBars').innerHTML=TYPE_KEYS.map(k=>{
+    const s=stats[k],m=mastery(k);
+    return '<div class="bar-row"><div class="bl"><span>'+TYPES[k].glyph+' '+TYPES[k].name+'</span>'+
+      '<span>'+(m===null?'not tested yet':s.caught+' / '+s.seen+' caught · '+Math.round(m*100)+'%')+'</span></div>'+
+      '<div class="barwrap"><div class="barfill'+(m===null?' untested':'')+'" data-w="'+(m===null?8:Math.max(4,m*100))+'"></div></div></div>';
+  }).join('');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll('#masteryBars .barfill').forEach(el=>el.style.width=el.dataset.w+'%');
+  }));
+  const rec=document.getElementById('atlasRec');rec.innerHTML=recommendationHTML();wireRec(rec);
+
+  document.getElementById('flipGrid').innerHTML=TYPE_KEYS.map(k=>{
+    const s=stats[k],m=mastery(k);
+    return '<button type="button" class="flip" aria-label="Flip card: '+TYPES[k].name+'"><span class="flipin" style="display:block">'+
+      '<span class="face front"><span class="glyph">'+TYPES[k].glyph+'</span><b>'+TYPES[k].name+'</b>'+
+      '<span>'+(m===null?'Not tested yet':'Caught '+s.caught+'/'+s.seen)+' · tap to flip</span></span>'+
+      '<span class="face back"><b>'+TYPES[k].name+'</b>'+TYPES[k].desc+
+      '<span class="tell" style="display:block"><b>The tell:</b> '+TYPES[k].tell+'</span></span>'+
+      '</span></button>';
+  }).join('');
+  document.querySelectorAll('#flipGrid .flip').forEach(b=>b.onclick=()=>b.classList.toggle('open'));
+}
+
+/* ---------- Teacher: answer key + print ---------- */
+function keyRows(){
+  const rows=[];
+  QUESTIONS.forEach((q,qi)=>{
+    const errs=q.lines.map((l,li)=>l.broken?'Line '+(li+1)+': <b>'+TYPES[l.type].name+'</b>':'').filter(Boolean).join('<br>');
+    rows.push(['Grade It · Solution '+(qi+1),q.problem,errs||'No planted errors',q.insight.replace(/<[^>]+>/g,'')]);
+  });
+  LEVELS.forEach((L,li)=>{
+    const errs=L.lines.map((l,i)=>l.broken?'Line '+(i+1)+': <b>'+TYPES[l.type].name+'</b>':'').filter(Boolean).join('<br>');
+    rows.push(['Level '+(li+1)+' · '+L.name,L.problem,errs||'<b>No break — clean.</b> The discussion starter.',L.insight.replace(/<[^>]+>/g,'')]);
+  });
+  return rows;
+}
+function renderKey(){
+  const rows=keyRows();
+  document.getElementById('keyOut').innerHTML=
+    '<table class="keytable"><thead><tr><th>Where</th><th>Problem</th><th>Planted errors</th><th>Teaching point</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td><td>'+esc(r[3])+'</td></tr>').join('')+
+    '</tbody></table>';
+  document.getElementById('printArea').innerHTML=
+    '<h1>Red Pen — Teacher Answer Key</h1>'+
+    '<p>Don\'t copy the AI. Grade it. Students flag broken lines in fluent AI solutions and name the kind of break: '+
+    TYPE_KEYS.map(k=>TYPES[k].name).join(', ')+'.</p>'+
+    '<p>Evidence: 26% of U.S. teens 13–17 used ChatGPT for schoolwork in fall 2024, double 2023 (Pew Research Center, 2025); '+
+    '54% call AI acceptable for research vs 18% for writing essays (Pew, 2025); only 6% of K–12 teachers say AI does more good than harm (Pew, 2024).</p>'+
+    '<h2>Planted errors</h2><table><thead><tr><th>Where</th><th>Problem</th><th>Planted errors</th><th>Teaching point</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td><td>'+esc(r[3])+'</td></tr>').join('')+
+    '</tbody></table>'+
+    '<h2>Run it in one lesson</h2><p>1 · Grade (10 min): pairs grade Solution 1; “it\'s wrong” is banned — name the kind of break. '+
+    '2 · Name (10 min): flip the Error Atlas cards and match breaks to tells. '+
+    '3 · Transfer (15 min): Levels 3–6; Level 5 is honest — when do you trust the AI?</p>'+
+    '<p>Disclosure: AI assistants helped build this demo, as permitted by the ConstructEd 2026 rules. Solutions are hand-built teaching examples with planted errors.</p>';
+}
+renderKey();
+document.getElementById('printBtn').onclick=()=>window.print();
+
+/* ---------- tabs ---------- */
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name?'true':'false'));
+  document.querySelectorAll('.tabpanel').forEach(p=>p.classList.toggle('on',p.id==='panel-'+name));
+  if(name==='atlas')renderAtlas();
+  if(name==='levels')renderLvMap();
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>switchTab(t.dataset.tab));
+
+/* ---------- 60-second judge tour (5 steps) ---------- */
+(function(){
+  const STEPS=[
+    {sel:'#warmup',tab:null,text:'Step 1 — Play first, read later. One AI line, judged in 10 seconds: broken or clean? The stamp, the streak flame and the “why” land instantly.'},
+    {sel:'#solution',tab:'grade',text:'Step 2 — Grade It: three full AI solutions. Tap lines and the red pen circles them; then name the kind of break before the autopsy opens.'},
+    {sel:'#lvMap',tab:'levels',text:'Step 3 — Levels: six error-injected solutions of rising difficulty — including one honest AI with no break, and a three-error boss. Clear one to unlock the next.'},
+    {sel:'#radarWrap',tab:'atlas',text:'Step 4 — Error Atlas: every call feeds a mastery radar and bars across the six error types, flip-cards teach the taxonomy, and the next level is recommended from your weakest type — with the reason shown.'},
+    {sel:'#keyOut',tab:'teacher',text:'Step 5 — Teacher: a one-lesson plan and a printable answer key naming every planted error. Free, no login, no leaderboard — diagnosis instead of scores.'}
+  ];
+  let i=-1,hl=null;
+  const bar=document.createElement('div');bar.id='tourBar';
+  bar.innerHTML='<div class="tstep"></div><div class="ttext"></div>'+
+    '<button type="button" id="tourBack">Back</button><button type="button" id="tourNext">Next</button>'+
+    '<button type="button" id="tourSkip">Skip tour</button>';
+  document.body.appendChild(bar);
+  function clear(){if(hl){hl.classList.remove('tour-hl');hl=null;}}
+  function show(n){
+    i=n;clear();
+    if(i<0||i>=STEPS.length){bar.classList.remove('show');return;}
+    const s=STEPS[i];
+    if(s.tab)switchTab(s.tab);
+    bar.querySelector('.tstep').textContent='Judge tour · step '+(i+1)+' of '+STEPS.length+' · ~60 seconds';
+    bar.querySelector('.ttext').textContent=s.text;
+    document.getElementById('tourNext').textContent=i===STEPS.length-1?'Finish ✓':'Next →';
+    document.getElementById('tourBack').style.visibility=i===0?'hidden':'visible';
+    bar.classList.add('show');
+    const el=document.querySelector(s.sel);
+    if(el){hl=el;el.classList.add('tour-hl');el.scrollIntoView({behavior:'smooth',block:'center'});}
+  }
+  document.getElementById('tourBtn').onclick=()=>show(0);
+  document.getElementById('tourNext').onclick=()=>show(i+1);
+  document.getElementById('tourBack').onclick=()=>show(i-1);
+  document.getElementById('tourSkip').onclick=()=>{clear();bar.classList.remove('show');};
 })();
 </script>
 </body>
