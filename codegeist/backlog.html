@@ -1,0 +1,154 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backlog Hygiene Radar — interactive demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#eef7f1;color:#123528;background-image:linear-gradient(#d7ecdd 1px,transparent 1px),linear-gradient(90deg,#d7ecdd 1px,transparent 1px);background-size:28px 28px}
+header{padding:30px 5vw 8px}h1{margin:6px 0;font-family:Georgia,serif;font-size:clamp(30px,5vw,48px);font-weight:600}h1 em{color:#0a7a4b}
+.badge{display:inline-block;background:#123528;color:#b9f2d2;padding:5px 12px;border-radius:4px;font-size:12px;letter-spacing:.08em}
+.sub{max-width:780px;line-height:1.6;color:#3c5c4c;font-family:system-ui,sans-serif}
+main{padding:16px 5vw 56px}.grid{display:grid;grid-template-columns:330px 1fr;gap:18px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:#fffdf6;border:2px solid #123528;border-radius:6px;box-shadow:6px 6px 0 #123528;padding:22px}
+.score{font-size:88px;font-weight:700;line-height:1}.grade{display:inline-block;background:#f4c542;border:2px solid #123528;border-radius:4px;padding:2px 12px;font-size:22px;font-weight:700;vertical-align:top;margin-left:10px}
+.bar{height:16px;border:2px solid #123528;border-radius:4px;overflow:hidden;margin:14px 0;background:#fff}.bar i{display:block;height:100%;background:repeating-linear-gradient(45deg,#0a7a4b 0 10px,#12a866 10px 20px);transition:width .6s}
+.stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #b9d4c2;font-size:14px}
+label{font-size:13px;display:block;margin:14px 0 4px}input[type=range]{width:100%;accent-color:#0a7a4b}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}button{cursor:pointer;font:inherit;font-weight:700;border:2px solid #123528;background:#fff;color:#123528;padding:9px 16px;border-radius:4px;box-shadow:3px 3px 0 #123528}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #123528}button.on{background:#0a7a4b;color:#fff}button.fix{background:#f4c542}button:disabled{opacity:.4;cursor:default}
+.row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px dashed #b9d4c2;align-items:center;flex-wrap:wrap}
+.key{font-weight:700;color:#0a7a4b}.muted{color:#5a7a68;font-size:13px;font-family:system-ui,sans-serif}
+.pill{font-size:11px;padding:3px 9px;border-radius:99px;border:1.5px solid #123528;background:#ffe9a8;white-space:nowrap}
+.pill.red{background:#ffd2c2}.pill.green{background:#b9f2d2}
+.rulebar{display:grid;grid-template-columns:190px 1fr 70px;gap:10px;align-items:center;padding:8px 0;font-size:13px}
+.rulebar .track{height:14px;background:#e3efe6;border:1.5px solid #123528;border-radius:3px;overflow:hidden}.rulebar .track i{display:block;height:100%;background:#e4572e;transition:width .5s}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{padding:6px 12px;font-size:12px;box-shadow:2px 2px 0 #123528}.chip.on{background:#123528;color:#b9f2d2}
+.big{font-size:54px;font-weight:700}.delta{color:#0a7a4b;font-weight:700}
+pre{background:#123528;color:#b9f2d2;padding:16px;border-radius:6px;overflow:auto;font-size:12px;line-height:1.6}
+footer{padding:0 5vw 40px;color:#5a7a68;font-size:13px;font-family:system-ui,sans-serif;max-width:900px;line-height:1.6}
+</style></head><body>
+<header><span class="badge">FORGE · READ-ONLY · read:jira-work</span>
+<h1>Backlog <em>Hygiene Radar</em></h1>
+<p class="sub">Your board looks fine. Your backlog is rotting. Seven deterministic rules audit every open issue, score the decay 0–100, and rank exactly what to fix first. This page runs the real scoring engine on the demo OPS backlog — click around.</p></header>
+<main><div class="grid">
+<section class="card">
+<div class="muted">HYGIENE SCORE · PROJECT OPS</div>
+<div><span class="score" id="score">–</span><span class="grade" id="grade">–</span></div>
+<div class="bar"><i id="bar" style="width:0%"></i></div>
+<p class="muted" id="headline"></p>
+<div class="stat"><span>Open issues audited</span><b id="st-open">–</b></div>
+<div class="stat"><span>Clean issues</span><b id="st-clean">–</b></div>
+<div class="stat"><span>Need attention</span><b id="st-fix">–</b></div>
+<div class="stat"><span>Decay points</span><b id="st-points">–</b></div>
+<label>Stale after <b id="stale-val">14</b> days <input type="range" id="stale" min="3" max="30" value="14"></label>
+<label>Rotten after <b id="rotten-val">30</b> days <input type="range" id="rotten" min="10" max="60" value="30"></label>
+<p class="muted">A support backlog and a quarterly planning backlog do not rot at the same speed — drag the thresholds and the score recomputes live.</p>
+<button id="reset">Reset demo</button>
+</section>
+<section class="card">
+<div class="tabs">
+<button data-tab="overview" class="on">Overview</button>
+<button data-tab="queue">Fix queue</button>
+<button data-tab="whatif">What-if</button>
+<button data-tab="csv">Rules &amp; CSV</button>
+</div>
+<div id="tab-overview"></div>
+<div id="tab-queue" hidden></div>
+<div id="tab-whatif" hidden></div>
+<div id="tab-csv" hidden></div>
+</section>
+</div></main>
+<footer>Deterministic engine, no LLM in the scoring path: same data in, same score out. The Forge app requests exactly one scope (<code>read:jira-work</code>), stores nothing, and never writes to Jira. Demo data: project OPS, 8 issues (1 done, excluded).</footer>
+<script>
+const DAY=86400000, now=Date.now(), d=n=>new Date(now-n*DAY).toISOString();
+const AC='Acceptance criteria: Given a requester submits the form, when it is approved, then the vendor receives confirmation within one business day.';
+const ISSUES=[
+{key:'OPS-101',summary:'Renew office cleaning contract for Q1',statusCategory:'indeterminate',assignee:'Maya Chen',updated:d(2),dueDate:d(-5),description:AC,labels:['facilities'],components:[]},
+{key:'OPS-102',summary:'Fix printer',statusCategory:'new',assignee:null,updated:d(41),dueDate:null,description:'',labels:[],components:[]},
+{key:'OPS-103',summary:'Onboard new regional sales lead',statusCategory:'indeterminate',assignee:'Jordan Lee',updated:d(18),dueDate:null,description:'Coordinate laptop, accounts and first-week meetings.',labels:['people'],components:[]},
+{key:'OPS-104',summary:'Audit Q4 travel expense exceptions',statusCategory:'new',assignee:null,updated:d(9),dueDate:d(3),description:AC,labels:['finance'],components:[]},
+{key:'OPS-105',summary:'Publish updated visitor check-in guide',statusCategory:'done',assignee:'Maya Chen',updated:d(1),dueDate:d(1),description:AC,labels:['facilities'],components:[]},
+{key:'OPS-106',summary:'Replace expired first-aid kits on floor 3',statusCategory:'new',assignee:'Sam Ortiz',updated:d(35),dueDate:d(6),description:'',labels:[],components:[]},
+{key:'OPS-107',summary:'Quarterly vendor access review',statusCategory:'indeterminate',assignee:'Priya Nair',updated:d(3),dueDate:d(-2),description:AC,labels:['security'],components:[]},
+{key:'OPS-108',summary:'Plan spring team offsite logistics',statusCategory:'new',assignee:'Jordan Lee',updated:d(16),dueDate:d(-20),description:'Venue shortlist and budget draft.',labels:[],components:['events']}];
+const AC_RE=/(acceptance criteria|given\b.*\bwhen\b.*\bthen\b|\bAC\s*[:\-]|definition of done|success criteria)/is;
+let fixed=new Set(), filter='all', whatIfN=3;
+function check(i,cfg){
+  if(i.statusCategory==='done'||fixed.has(i.key))return{key:i.key,summary:i.summary,assignee:i.assignee,findings:[],points:0,clean:true};
+  const f=[],age=Math.floor((now-new Date(i.updated))/DAY);
+  if(age>=cfg.rotten)f.push({rule:'rotten',sev:'high',points:10,detail:`No update in ${age} days (rotten at ${cfg.rotten}+)`});
+  else if(age>=cfg.stale)f.push({rule:'stale',sev:'medium',points:6,detail:`No update in ${age} days (stale at ${cfg.stale}+)`});
+  if(!i.assignee)f.push({rule:'unassigned',sev:'high',points:8,detail:'No assignee — nobody owns the next step'});
+  if(!i.description||i.description.trim().length<20||!AC_RE.test(i.description))f.push({rule:'no-acceptance-criteria',sev:'medium',points:6,detail:'No acceptance criteria found in the description'});
+  if(i.statusCategory==='indeterminate'&&!i.dueDate)f.push({rule:'no-due-date',sev:'low',points:3,detail:'In progress with no due date'});
+  if(i.dueDate&&new Date(i.dueDate)<now)f.push({rule:'overdue',sev:'high',points:8,detail:`Due date ${i.dueDate.slice(0,10)} has passed and the issue is still open`});
+  if(!i.summary||i.summary.trim().length<12)f.push({rule:'vague-summary',sev:'low',points:3,detail:'Summary is too short to triage from a list'});
+  if(!i.labels.length&&!i.components.length)f.push({rule:'unlabelled',sev:'low',points:2,detail:'No label or component — invisible to filtered views'});
+  return{key:i.key,summary:i.summary,assignee:i.assignee,ageDays:age,findings:f,points:f.reduce((a,x)=>a+x.points,0),clean:f.length===0};
+}
+const grade=s=>s>=90?'A':s>=75?'B':s>=60?'C':s>=40?'D':'F';
+function audit(){
+  const cfg={stale:+document.getElementById('stale').value,rotten:+document.getElementById('rotten').value};
+  const open=ISSUES.filter(i=>i.statusCategory!=='done'),checked=open.map(i=>check(i,cfg));
+  const total=checked.reduce((a,c)=>a+c.points,0),max=Math.max(1,open.length*40);
+  const score=Math.max(0,Math.min(100,Math.round(100-(total/max)*100)));
+  const byRule={};for(const c of checked)for(const f of c.findings){byRule[f.rule]=byRule[f.rule]||{rule:f.rule,count:0,points:0};byRule[f.rule].count++;byRule[f.rule].points+=f.points;}
+  const queue=checked.filter(c=>!c.clean).sort((a,b)=>b.points-a.points||a.key.localeCompare(b.key));
+  return{cfg,open:open.length,clean:checked.filter(c=>c.clean).length,score,total,byRule:Object.values(byRule).sort((a,b)=>b.points-a.points),queue,checked};
+}
+function simulate(r,n){const f=r.queue.slice(0,n),saved=f.reduce((a,c)=>a+c.points,0),max=Math.max(1,r.open*40);
+  const score=Math.max(0,Math.min(100,Math.round(100-((r.total-saved)/max)*100)));
+  return{fixed:f.length,saved,score,delta:score-r.score};}
+function csv(r){const esc=v=>`"${String(v??'').replaceAll('"','""')}"`;
+  return[['key','summary','assignee','points','findings'].join(','),
+  ...r.queue.map(c=>[esc(c.key),esc(c.summary),esc(c.assignee||''),c.points,esc(c.findings.map(f=>f.rule).join('; '))].join(','))].join('\n');}
+const $=id=>document.getElementById(id);
+function render(){
+  const r=audit();
+  $('score').textContent=r.score;$('grade').textContent=grade(r.score);$('bar').style.width=r.score+'%';
+  $('headline').textContent=`${r.clean} of ${r.open} open issues are clean; ${r.queue.length} need attention.`;
+  $('st-open').textContent=r.open;$('st-clean').textContent=r.clean;$('st-fix').textContent=r.queue.length;$('st-points').textContent=r.total;
+  $('stale-val').textContent=r.cfg.stale;$('rotten-val').textContent=r.cfg.rotten;
+  const maxPts=Math.max(1,...r.byRule.map(x=>x.points));
+  $('tab-overview').innerHTML='<h3>Where the decay points are</h3>'+(r.byRule.length?r.byRule.map(x=>
+    `<div class="rulebar"><span>${x.rule}</span><span class="track"><i style="width:${x.points/maxPts*100}%"></i></span><span>${x.count} issue${x.count>1?'s':''} · ${x.points} pts</span></div>`).join('')
+    :'<p class="muted">No findings. This backlog is clean.</p>')
+    +`<p class="muted">Worst offender: ${r.queue[0]?`<b>${r.queue[0].key}</b> — “${r.queue[0].summary}”, ${r.queue[0].points} points.`:'none.'} Open the fix queue to clean it and watch the score move.</p>`;
+  const rules=['all',...new Set(r.queue.flatMap(c=>c.findings.map(f=>f.rule)))];
+  if(!rules.includes(filter))filter='all';
+  const shown=r.queue.filter(c=>filter==='all'||c.findings.some(f=>f.rule===filter));
+  $('tab-queue').innerHTML='<h3>Fix queue — ranked by impact</h3><div class="chips">'+rules.map(x=>
+    `<button class="chip ${filter===x?'on':''}" data-filter="${x}">${x}</button>`).join('')+'</div>'
+    +(shown.length?shown.map(c=>`<div class="row"><div><span class="key">${c.key}</span> ${c.summary}<div class="muted">${c.assignee||'Unassigned'} · untouched ${c.ageDays}d</div>
+      <div>${c.findings.map(f=>`<span class="pill ${f.sev==='high'?'red':''}" title="${f.detail}">${f.rule} +${f.points}</span>`).join(' ')}</div></div>
+      <div style="text-align:right"><b>${c.points} pts</b><br><button class="fix" data-fix="${c.key}">Mark cleaned</button></div></div>`).join('')
+    :'<p class="muted">Nothing matches this filter.</p>')
+    +(fixed.size?`<p class="muted">Cleaned in this demo: ${[...fixed].join(', ')}. Reset to start over.</p>`:'');
+  const sim=simulate(r,whatIfN);
+  $('tab-whatif').innerHTML=`<h3>What if we clean the worst issues first?</h3>
+    <label>Clean the top <b id="wi-val">${whatIfN}</b> fix-queue issues
+    <input type="range" id="wi" min="0" max="${r.queue.length}" value="${Math.min(whatIfN,r.queue.length)}"></label>
+    <p><span class="big">${r.score} → ${sim.score}</span> <span class="delta">(${sim.delta>=0?'+':''}${sim.delta}, grade ${grade(sim.score)})</span></p>
+    <p class="muted">Cleaning ${sim.fixed} issue${sim.fixed===1?'':'s'} removes ${sim.saved} decay points. Plan a thirty-minute cleanup session before it starts — then do it for real in the fix queue.</p>
+    <button id="wi-apply" ${sim.fixed?'':'disabled'}>Apply: clean top ${sim.fixed}</button>`;
+  $('tab-csv').innerHTML=`<h3>The seven rules</h3>
+    <div class="stat"><span>rotten — no update 30d+</span><b>+10</b></div>
+    <div class="stat"><span>unassigned — nobody owns it</span><b>+8</b></div>
+    <div class="stat"><span>overdue — due date passed, still open</span><b>+8</b></div>
+    <div class="stat"><span>stale — no update 14d+</span><b>+6</b></div>
+    <div class="stat"><span>no acceptance criteria</span><b>+6</b></div>
+    <div class="stat"><span>in progress, no due date / vague summary</span><b>+3 each</b></div>
+    <div class="stat"><span>unlabelled — invisible to filtered views</span><b>+2</b></div>
+    <h3>Export the fix queue</h3><pre id="csv-out">${csv(r)}</pre>
+    <button id="csv-copy">Copy CSV</button> <button id="csv-dl">Download CSV</button> <span class="muted" id="csv-msg"></span>`;
+  document.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>{fixed.add(b.dataset.fix);render();});
+  document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render();});
+  const wi=$('wi');if(wi)wi.oninput=()=>{whatIfN=+wi.value;render();const n=$('wi');n.focus();};
+  const apply=$('wi-apply');if(apply)apply.onclick=()=>{r.queue.slice(0,whatIfN).forEach(c=>fixed.add(c.key));render();};
+  const copy=$('csv-copy');if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText(csv(audit()));$('csv-msg').textContent='Copied.';}catch(e){$('csv-msg').textContent='Copy blocked — select the text above.';}};
+  const dl=$('csv-dl');if(dl)dl.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv(audit())],{type:'text/csv'}));a.download='backlog-hygiene-fix-queue.csv';a.click();$('csv-msg').textContent='Downloaded.';};
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));
+  ['overview','queue','whatif','csv'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.tab);});
+$('stale').oninput=render;$('rotten').oninput=render;
+$('reset').onclick=()=>{fixed=new Set();filter='all';whatIfN=3;$('stale').value=14;$('rotten').value=30;render();};
+render();
+</script></body></html>
