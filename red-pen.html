@@ -262,7 +262,7 @@ footer{color:var(--ink2);font-size:13px;line-height:1.7;margin-top:28px;max-widt
   #printArea p{font-size:13.5px;line-height:1.6;margin:8px 0}
 }
 </style>
-</head>
+<style>/* round3 a11y */:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style></head>
 <body>
 <div class="wrap">
   <header class="paper">
@@ -439,7 +439,7 @@ renderWarm();
 
 /* ---------- Grade It: the three original solutions ---------- */
 const QUESTIONS=[
-{meta:"Solution 1 of 3 · Algebra",title:"The AI solved it in four lines. Where does it break?",
+{meta:"Solution 1 of 5 · Algebra",title:"The AI solved it in four lines. Where does it break?",
  scenario:"Clean formatting, confident tone, a check mark at the end. Two of these lines are broken — and the second break exists to stop you catching the first.",
  problem:"Solve for x:  3(x − 2) = 2x + 5",
  lines:[{t:"Expand the bracket: 3x − 6 = 2x + 5",broken:false},
@@ -448,7 +448,7 @@ const QUESTIONS=[
         {t:"Check: 3(−1 − 2) = −9 and 2(−1) + 5 = −9, so −9 = −9 ✓",broken:true,type:"stamp"}],
  autopsy:"Line 2 is the first break: moving −6 across the equals sign must flip it to +6, giving 3x − 2x = 5 + 6 and x = 11. Line 3 is honest arithmetic built on that break — exactly how real AI errors propagate. Line 4 then “verifies” the wrong answer by asserting 2(−1) + 5 = −9, when it is actually 3. The check mark is decoration, not verification.",
  insight:"<b>Grade it:</b> the most dangerous line in an AI solution is often the check. A real check computes both sides independently — here −9 ≠ 3, and one honest substitution would have caught everything."},
-{meta:"Solution 2 of 3 · Speed",title:"Right numbers, wrong relationship. Can you see it?",
+{meta:"Solution 2 of 5 · Speed",title:"Right numbers, wrong relationship. Can you see it?",
  scenario:"Every number in this solution is correct. The reasoning still breaks twice — once in the formula, once in the “sanity check” that replaces thinking.",
  problem:"A bus travels 60 km in 45 minutes. What is its average speed in km/h?",
  lines:[{t:"Convert the time: 45 minutes = 0.75 hours",broken:false},
@@ -457,7 +457,7 @@ const QUESTIONS=[
         {t:"45 km/h is a typical city bus speed, so this checks out ✓",broken:true,type:"handwave"}],
  autopsy:"Line 2 inverts the relationship: speed is distance ÷ time, so 60 ÷ 0.75 = 80 km/h. Line 3 correctly computes the wrong formula. Line 4 is the deeper problem — “typical city speed” feels like a check but tests nothing; a bus averaging 80 km/h on an intercity route is equally plausible, and plausibility cannot tell 45 from 80.",
  insight:"<b>Grade it:</b> a units check catches this in seconds — km × h is not a speed, km ÷ h is. When an AI solution ends with “this seems reasonable,” ask: reasonable compared to what, computed how?"},
-{meta:"Solution 3 of 3 · Transfer check — percentages",title:"New topic, same trick. Does your red pen travel?",
+{meta:"Solution 3 of 5 · Transfer check — percentages",title:"New topic, same trick. Does your red pen travel?",
  scenario:"No equations, no physics — just a jacket and two price changes. If you can grade this one, the skill is yours, not memorized.",
  problem:"A $100 jacket rises 20% in price, then goes on sale for 20% off. What is the final price?",
  lines:[{t:"After the rise: $100 × 1.20 = $120",broken:false},
@@ -465,11 +465,29 @@ const QUESTIONS=[
         {t:"So the final price is back to $100",broken:false},
         {t:"Confirmed: equal percentage changes always cancel ✓",broken:true,type:"handwave"}],
  autopsy:"Line 2 is the break: the 20% rise is 20% of $100 ($20), but the 20% discount is 20% of $120 ($24). Different bases, different amounts — they cannot cancel. The final price is $120 − $24 = $96. Line 4 then promotes the mistake into a fake general rule, which is how one error becomes a habit.",
- insight:"<b>Grade it:</b> every percentage silently asks “percent of what?” The AI skipped the question twice. Asking it — out loud, every time — is the whole skill."}
+ insight:"<b>Grade it:</b> every percentage silently asks “percent of what?” The AI skipped the question twice. Asking it — out loud, every time — is the whole skill."},
+{meta:"Solution 4 of 5 · Geometry — invented authority",title:"A theorem with a fancy name. Does it exist?",
+ scenario:"Geometry this time, and the AI sounds like a textbook. One line invents a rule; the last line then \u201cverifies\u201d the result without computing it.",
+ problem:"A right triangle has legs of 6 cm and 8 cm. How long is the hypotenuse?",
+ lines:[{t:"Square the legs: 6\u00b2 = 36 and 8\u00b2 = 64",broken:false},
+        {t:"By the Hypotenuse Doubling Rule, the hypotenuse is twice the square root of the sum",broken:true,type:"authority"},
+        {t:"So the hypotenuse is 2 \u00d7 \u221a(36 + 64) = 20 cm",broken:false},
+        {t:"Check: 36 + 64 = 100 and \u221a100 = 10, so 20 cm is verified \u2713",broken:true,type:"stamp"}],
+ autopsy:"Line 2 invents the \u201cHypotenuse Doubling Rule\u201d \u2014 no such theorem exists. Pythagoras says hypotenuse = \u221a(36 + 64) = \u221a100 = 10 cm. Line 3 faithfully computes the invented rule, and line 4 rubber-stamps it: it computes \u221a100 = 10 and then declares 20 verified, hoping you read the check mark instead of the numbers.",
+ insight:"<b>Grade it:</b> invented authority is the AI error with the best costume. If a rule has a fancy name, make the solution state it, then test it on numbers you can check \u2014 here 6-8-10 is the classic triple, and 20 was never plausible."},
+{meta:"Solution 5 of 5 · The clean trap — false alarms count",title:"Maybe nothing is broken. Can you resist flagging?",
+ scenario:"<b>False-alarm test.</b> One solution in this set is completely honest. Flagging clean work is its own error \u2014 if you trust every line, say so with \u201cNo break\u201d and flag nothing.",
+ problem:"A circle has radius 7 cm. Using \u03c0 \u2248 22/7, find its area.",
+ lines:[{t:"Area = \u03c0r\u00b2, with r = 7, so r\u00b2 = 49",broken:false},
+        {t:"Using \u03c0 \u2248 22/7: area \u2248 (22/7) \u00d7 49",broken:false},
+        {t:"49 \u00f7 7 = 7, so area \u2248 22 \u00d7 7 = 154 cm\u00b2",broken:false},
+        {t:"Check: 3.14 \u00d7 49 \u2248 153.9, close to 154 \u2014 the approximation is consistent \u2713",broken:false}],
+ autopsy:"Nothing is broken. The formula is right, 22/7 is declared as an approximation rather than smuggled in as exact, the arithmetic holds, and the check genuinely recomputes with \u03c0 \u2248 3.14 instead of asserting. This is what honest AI work looks like \u2014 and an auditor who flags it has failed the audit.",
+ insight:"<b>Grade it:</b> auditing is calibration, not suspicion. Catching breaks matters; so does certifying clean work. False alarms cost the credibility you need when a real break appears."}
 ];
 const caught={},missed={};
 let qi=0,flagged=new Set(),named=new Set(),revealed=false;
-const qDone=[false,false,false];
+const qDone=QUESTIONS.map(()=>false);
 
 function lineHTML(l,i,flagSet,rev){
   let cls='line'+(flagSet.has(i)?' flagged':'');
@@ -512,7 +530,7 @@ function commitStats(lines,flagSet,namedSet){
 }
 
 function renderProgress(){
-  const labels=["Solution 1","Solution 2","Solution 3","Error map"];
+  const labels=["Solution 1","Solution 2","Solution 3","Solution 4 · Geometry","Solution 5 · Clean trap","Error map"];
   document.getElementById('progress').innerHTML=labels.map((l,i)=>
     '<button type="button" class="'+(i===qi?'on':(qDone[i]?'done':''))+'" data-qi="'+i+'">'+l+'</button>').join('');
   document.querySelectorAll('#progress button').forEach(b=>b.onclick=()=>{
@@ -532,14 +550,15 @@ function renderGrade(){
   let html='<span class="qmeta">'+q.meta+'</span><h3>'+q.title+'</h3><p class="scenario">'+q.scenario+'</p>'+
     '<div class="step">Step 1 — tap the lines you suspect (red pen circles them)</div>'+
     '<div class="step">Step 2 — name the kinds of break hiding here</div>'+
-    '<div class="chips">'+chipsHTML(named,revealed,present,false)+'</div>';
+    '<div class="chips">'+chipsHTML(named,revealed,present,true)+'</div>';
   if(!revealed){
-    html+='<button type="button" class="btn" id="reveal" '+(flagged.size===0?'disabled':'')+'>Open the autopsy</button>'+
-      (flagged.size===0?'<p class="scenario" style="margin-top:10px;font-size:13.5px">Flag at least one line to unlock the autopsy.</p>':'');
+    const canReveal=flagged.size>0||named.has('clean');
+    html+='<button type="button" class="btn" id="reveal" '+(canReveal?'':'disabled')+'>Open the autopsy</button>'+
+      (!canReveal?'<p class="scenario" style="margin-top:10px;font-size:13.5px">Flag at least one line — or call it clean — to unlock the autopsy.</p>':'');
   }else{
     const s=scoreAudit(q.lines,flagged,named);
-    const verdict=s.perfect?"Clean audit. The AI would not fool you.":
-      (s.hitLines>0?"You found a break — but not the whole story.":"The formatting won this round.");
+    const verdict=s.perfect?(present.length===0?"Clean call. You certified honest work — no false alarm.":"Clean audit. The AI would not fool you."):
+      (present.length===0?"False alarm — it was clean all along.":(s.hitLines>0?"You found a break — but not the whole story.":"The formatting won this round."));
     html+='<div class="autopsy show"><div class="verdict '+(s.perfect?'good':(s.hitLines>0?'mid':'bad'))+'">'+verdict+'</div>'+
       present.map(t=>'<span class="miscon">'+TYPES[t].name+'</span>').join('')+
       '<p>'+q.autopsy+'</p><div class="insight">'+q.insight+'</div>'+
@@ -563,7 +582,7 @@ function renderGrade(){
     document.getElementById('panel-grade').scrollIntoView({behavior:'smooth',block:'start'});};
 }
 function renderGradeMap(sol,panel){
-  sol.innerHTML='<h2>Your red pen</h2><div class="src2">Three solutions graded</div>'+
+  sol.innerHTML='<h2>Your red pen</h2><div class="src2">Five solutions graded</div>'+
     '<div class="problem"><b>REMEMBER</b>Fluent is not the same as correct. The check mark is not the check.</div>'+
     '<p style="font-size:15px;line-height:1.7;color:var(--ink2)">Now take it further: the <b>Levels</b> tab injects fresh breaks at rising difficulty, and the <b>Error Atlas</b> shows exactly which error types you catch — and which one to train next.</p>'+
     '<button type="button" class="btn small" id="goLevels">Try the levels →</button>';

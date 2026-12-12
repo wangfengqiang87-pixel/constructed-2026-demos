@@ -34,7 +34,7 @@ input[type=range]{width:100%;accent-color:#2e7d5b;height:30px}
 .tourbar.show{display:block;animation:up .4s}
 footer{color:#5c6a60;font-size:13px;line-height:1.7;margin-top:28px}
 @media print{.tabs,.btn,#tourBtn{display:none}.panel{display:block;box-shadow:none;margin-bottom:16px}}
-</style></head><body><div class="wrap">
+</style><style>/* round3 a11y */:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style></head><body><div class="wrap">
 <div class="kicker">Hint Ladder · Interactive Demo · Free · No login</div>
 <h1>Stuck? Climb.<br><span>Don't copy.</span></h1>
 <p class="tag">AI tutors hand over the answer and steal the learning. Hint Ladder gives the <b>smallest hint that unblocks you</b> — five rungs, from a nudge to a worked step — and tracks how independently you climbed. Try the first problem right now.</p>
@@ -51,13 +51,13 @@ footer{color:#5c6a60;font-size:13px;line-height:1.7;margin-top:28px}
 <div class="problem" id="probText"></div>
 <div id="rungs"></div>
 <button class="btn" id="hintBtn" onclick="hint()">Give me the smallest hint ↑</button>
-<p style="margin-top:20px"><label><b>Your answer:</b> <input type="text" id="ans" placeholder="x = ?"></label>
+<p style="margin-top:20px"><label><b>Your answer:</b> <input type="text" id="ans" aria-label="Your answer" placeholder="x = ?"></label>
 <button class="btn primary" onclick="check()">Check</button></p>
 <div class="stamp" id="stamp">SOLVED — YOUR CLIMB ✓</div>
 <p id="feedback" style="line-height:1.6"></p>
 </div><div>
 <h3>How stuck are you?</h3>
-<input type="range" id="stuck" min="0" max="100" value="30" oninput="stuckMsg()">
+<input type="range" id="stuck" aria-label="How stuck do you feel" min="0" max="100" value="30" oninput="stuckMsg()">
 <p id="stuckText"></p>
 <h3>Independence score</h3><div class="big" id="score">100</div>
 <div class="meter"><i id="scoreBar" style="width:100%"></i></div>
