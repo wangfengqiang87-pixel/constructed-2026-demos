@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MatchPaw — Double the Bowl</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#F3EFE6;color:#23201B;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;padding:20px}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.logo{font-size:30px;font-weight:900;letter-spacing:-.5px}.logo span{color:#2B6CB0}
+.tag{color:#6B6455;font-size:14px;margin-top:2px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{background:#fff;border:1px solid #E4DCC8;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700}
+.badge.blue{background:#E3EDFA;border-color:#BFD6F2;color:#1D4E89}
+.badge.pink{background:#FBE7EC;border-color:#F3C4D2;color:#8A2A45}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tab{background:#fff;border:1px solid #E4DCC8;border-radius:999px;padding:10px 18px;font-weight:800;cursor:pointer;font-size:14px}
+.tab.on{background:#23201B;color:#fff;border-color:#23201B}
+.panel{display:none}.panel.on{display:block}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:#FFFDF7;border:1px solid #E9E1CC;border-radius:24px;padding:20px;box-shadow:0 6px 24px rgba(90,75,40,.07);margin-bottom:16px}
+.card h2{font-size:19px;margin-bottom:6px}.sub{color:#6B6455;font-size:13.5px;line-height:1.5}
+.animals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.animal{border:2px solid #EDE5D2;border-radius:18px;padding:12px;cursor:pointer;background:#fff;transition:.15s;text-align:left}
+.animal:hover{transform:translateY(-2px);border-color:#C9BFA3}
+.animal.sel{border-color:#2B6CB0;box-shadow:0 0 0 3px #D6E6F7}
+.animal .face{height:92px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.animal b{font-size:15px}.animal .meta{font-size:12px;color:#6B6455;line-height:1.45}
+.tier{display:inline-block;font-size:11px;font-weight:900;border-radius:999px;padding:3px 9px;margin-top:6px}
+.t-urgent{background:#FBD9D9;color:#8A1F1F}.t-high{background:#FCE8C8;color:#8A5A12}.t-standard{background:#DDEBD3;color:#3C6128}
+.hero{display:flex;gap:16px;align-items:center}
+.hero .face{width:128px;height:128px;border-radius:22px;flex:none;display:flex;align-items:center;justify-content:center}
+.count{background:#23201B;color:#fff;border-radius:18px;padding:14px 16px;margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.count b{font-size:20px;font-variant-numeric:tabular-nums}
+.count .lbl{font-size:12.5px;color:#D8D2C2;line-height:1.4}
+.ladder{margin-top:14px}
+.rung{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed #E7DEC9;font-size:14px}
+.rung:last-child{border-bottom:none}
+.dot{width:26px;height:26px;border-radius:50%;background:#EDE5D2;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;flex:none}
+.rung.done .dot{background:#4C9A4C;color:#fff}.rung.done .rname{text-decoration:line-through;color:#6B6455}
+.rung .amt{margin-left:auto;font-weight:800}
+.bar{height:10px;background:#EDE5D2;border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2B6CB0,#63A4D6);border-radius:999px;transition:width .6s}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{border:2px solid #E4DCC8;background:#fff;border-radius:999px;padding:9px 16px;font-weight:800;cursor:pointer}
+.chip.on{background:#2B6CB0;color:#fff;border-color:#2B6CB0}
+.coupon{border:2px dashed #D98CA6;background:#FDF1F5;border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0}
+.coupon.used{opacity:.55}
+.btn{background:#2B6CB0;color:#fff;border:none;border-radius:999px;padding:14px 22px;font-size:16px;font-weight:900;cursor:pointer;width:100%}
+.btn:hover{background:#245A94}.btn.black{background:#23201B}.btn.small{width:auto;padding:9px 16px;font-size:13.5px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.calc{font-size:14px;line-height:1.9;background:#F7F2E3;border-radius:14px;padding:12px 14px;margin:12px 0}
+.calc .tot{font-weight:900;font-size:16px;border-top:1px solid #E0D5B8;margin-top:4px;padding-top:4px}
+.big{font-size:34px;font-weight:900;letter-spacing:-.5px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid #E9E1CC;border-radius:18px;padding:14px}
+.kpi .n{font-size:24px;font-weight:900}.kpi .l{font-size:12px;color:#6B6455;line-height:1.4;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #EFE7D3}
+th{color:#6B6455;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+input[type=range]{width:100%;accent-color:#2B6CB0}
+.ctl{margin:12px 0}.ctl label{font-size:13px;font-weight:700;display:flex;justify-content:space-between}
+select,input[type=number]{padding:8px 10px;border:1px solid #DCD2B8;border-radius:10px;background:#fff;font-size:14px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:#23201B;color:#fff;border-radius:16px;padding:14px 20px;font-weight:700;font-size:14.5px;transition:.35s;opacity:0;max-width:92vw;text-align:center;z-index:9}
+.toast.show{transform:translateX(-50%);opacity:1}
+.poster{width:300px;max-width:100%;aspect-ratio:9/16;border-radius:22px;margin:0 auto;position:relative;overflow:hidden;color:#fff;box-shadow:0 14px 40px rgba(60,45,20,.25)}
+.poster .pface{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.poster .ptext{position:absolute;left:0;right:0;bottom:0;padding:20px;background:linear-gradient(transparent,rgba(20,16,10,.82))}
+.poster h3{font-size:30px;line-height:1.1}.poster p{font-size:14px;margin-top:6px;line-height:1.45}
+.poster .pamt{display:inline-block;background:#FFD166;color:#23201B;font-weight:900;border-radius:999px;padding:6px 14px;margin-top:10px}
+.flex{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.note{font-size:12px;color:#8A8270;line-height:1.55;margin-top:10px}
+.lb li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #E7DEC9;font-size:14px;list-style:none}
+</style></head><body><div class="wrap">
+<header>
+<div><div class="logo">Match<span>Paw</span> 🐾</div>
+<div class="tag">A lonely Donate button doesn't move anyone. A deadline, a match, and one cat's face do.</div></div>
+<div class="badges"><span class="badge blue">Budget Deployment</span><span class="badge pink">Community Engagement</span><span class="badge">Demo · no real payments</span></div>
+</header>
+
+<div class="tabs">
+<button class="tab on" data-tab="donate">1 · Donate &amp; Match</button>
+<button class="tab" data-tab="poster">2 · Poster Studio</button>
+<button class="tab" data-tab="model">3 · Model &amp; Validation</button>
+<button class="tab" data-tab="cost">4 · Cost &amp; Impact</button>
+</div>
+
+<!-- DONATE -->
+<section class="panel on" id="p-donate"><div class="grid">
+<div>
+<div class="card"><h2>Pick one animal. The model ranks who waits longest.</h2>
+<p class="sub">UrgencyRank scores every listed animal for long-stay risk (&gt;90 days). Scarce sponsor-match money is allocated to the highest urgency first — not first-come-first-served.</p>
+<div class="animals" id="animals"></div></div>
+
+<div class="card"><h2>Community leaderboard</h2><p class="sub">This week's match champions — sharing a poster counts, not just giving.</p>
+<ul class="lb" id="leaderboard"></ul></div>
+</div>
+
+<div>
+<div class="card" id="detail"></div>
+<div class="card"><h2>Shelter received (this demo session)</h2>
+<div class="big" id="shelterTotal">RM 0</div>
+<p class="sub" id="shelterSub">0 gifts · RM 0 sponsor match · RM 0 merchant coupons</p>
+<div class="note">In production, gifts settle via a licensed payment gateway directly to the verified shelter account; MatchPaw never holds funds. Match pool is pre-funded by sponsors and released only against confirmed gifts.</div></div>
+</div>
+</div></section>
+
+<!-- POSTER -->
+<section class="panel" id="p-poster"><div class="grid">
+<div class="card"><h2>Poster Studio — mall-window posters for shelter animals</h2>
+<p class="sub">Borrowed from shopping-mall window display: one face, one hook, one number. The model picks the animal whose urgency × shareability is highest; staff approve in one tap.</p>
+<div class="ctl"><label>Animal <span id="posterPickLbl"></span></label>
+<select id="posterPick" style="width:100%;margin-top:6px"></select></div>
+<div class="ctl"><label>Hook style</label>
+<select id="posterHook" style="width:100%;margin-top:6px">
+<option value="match">Match window — “Your RM10 becomes RM20 tonight”</option>
+<option value="ladder">Unlock ladder — “RM60 unlocks her vaccine”</option>
+<option value="wait">Long wait — “Waiting 214 days for one person”</option>
+</select></div>
+<div class="flex" style="margin-top:14px">
+<button class="btn small" id="dlPoster">Download poster PNG</button>
+<button class="btn small black" id="sharePoster">Copy share text</button></div>
+<p class="note" id="shareOut"></p></div>
+<div class="card"><div class="poster" id="poster"></div></div>
+</div></section>
+
+<!-- MODEL -->
+<section class="panel" id="p-model">
+<div class="card"><h2>UrgencyRank — try a new animal (judge input)</h2>
+<p class="sub">Logistic regression, coefficients shipped to the browser: inference runs on-device in &lt;1&nbsp;ms, zero API cost. Move the sliders — the tier updates live. Validation on clearly-labelled synthetic data (no shelter data was scraped); see Notebook for baselines &amp; error analysis.</p>
+<div class="grid" style="margin-top:10px"><div id="modelCtls"></div>
+<div><div class="kpi" style="text-align:center"><div class="l">P(long stay &gt; 90 days)</div>
+<div class="n" id="mScore" style="font-size:44px">–</div><div id="mTier"></div>
+<p class="sub" id="mWhy" style="margin-top:8px;text-align:left"></p></div></div></div></div>
+<div class="card"><h2>Validation summary</h2><div id="modelTable"></div>
+<p class="note" id="modelNote"></p></div>
+</section>
+
+<!-- COST -->
+<section class="panel" id="p-cost">
+<div class="card"><h2>Cost &amp; impact — move the assumptions</h2>
+<p class="sub">Static hosting + on-device inference + cached pages. Every number below is an explicit assumption you can change — nothing is presented as measured fact.</p>
+<div class="grid" style="margin-top:10px"><div>
+<div class="ctl"><label>Monthly active users <span id="cMauV"></span></label><input type="range" id="cMau" min="500" max="50000" step="500" value="10000"></div>
+<div class="ctl"><label>Donor conversion <span id="cConvV"></span></label><input type="range" id="cConv" min="0.5" max="8" step="0.5" value="1.5"></div>
+<div class="ctl"><label>Average gift (RM) <span id="cGiftV"></span></label><input type="range" id="cGift" min="5" max="100" step="5" value="50"></div>
+<div class="ctl"><label>Match uplift on gifts (assumption) <span id="cUpV"></span></label><input type="range" id="cUp" min="0" max="100" step="5" value="30"></div>
+</div><div class="kpis" id="costKpis"></div></div>
+<div id="costTable"></div>
+<p class="note">Run-cost model: static hosting + CDN cache, one small API instance, database, monitoring — itemised in the table. Payment fees assumed 3% blended (assumption, not a vendor quote), charged on gifts, not on sponsor match. Sponsor match assumed effective 50% of donor gifts (about half of gifts land inside a 48h window); merchant coupons assumed RM3 per donor on average. Staff/ops time excluded here and costed honestly in the writeup.</p></div>
+</section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* Trained coefficients exported from model/results.json (synthetic-data validation, seed 42).
+   JS payload 888 bytes; inference on-device, no API. */
+const MODEL={intercept:-0.309901,tierUrgent:0.6478,tierHigh:0.4607,features:[
+{key:"species_dog",label:"dog vs cat",mean:0.552667,std:0.497218,coef:0.200843},
+{key:"age_months",label:"age",mean:31.643590,std:37.136176,coef:0.449874},
+{key:"size_ord",label:"size",mean:0.761667,std:0.770986,coef:0.259139},
+{key:"health_flags",label:"health flags",mean:0.502667,std:0.741615,coef:0.273844},
+{key:"photo_count",label:"photos",mean:2.842000,std:1.910652,coef:-0.328497},
+{key:"description_len",label:"description length",mean:91.349090,std:76.395926,coef:-0.174975},
+{key:"days_listed",label:"days listed",mean:21.514831,std:15.443928,coef:0.339188},
+{key:"neutered",label:"neutered",mean:0.540000,std:0.498397,coef:-0.144643},
+{key:"vaccinated",label:"vaccinated",mean:0.777333,std:0.416036,coef:-0.080548},
+{key:"shelter_occupancy",label:"shelter occupancy",mean:0.778853,std:0.151394,coef:0.117782},
+{key:"adoption_fee_rm",label:"adoption fee",mean:187.274406,std:71.501610,coef:0.085092}],
+rows:[["Majority baseline","0.500","0.430","0.245"],["Days-listed only (logistic)","0.566","0.496","0.242"],["UrgencyRank logistic (shipped, runs in this page)","0.702","0.648","0.214"],["HistGradientBoosting (check)","0.696","0.643","0.217"]],
+note:"Held-out test (n=3,000) on explicitly synthetic data (n=12,000, seed 42; no PetFinder.my scraping). UrgencyRank AUC 0.702 vs 0.566 days-only baseline; ECE 0.017, Brier 0.215, top-decile lift 1.80x. Weakest subgroups: zero-photo listings (AUC 0.673) and under-6-months (0.679). Match-budget simulation (RM10,000, assumed donor behaviour): UrgencyRank tier+smallest-gap allocation fully funds 26.2 high-urgency animals vs 22.3 FIFO and 17.2 random. These numbers validate the pipeline, not real-world performance."};
+const ANIMALS=[
+{id:1,fee:150,name:"Mimi",species:"cat",age:38,size:1,health:2,photos:2,desc:60,days:214,neutered:0,vaccinated:1,occ:92,shelter:"PAWS Shelter KL",story:"Senior tabby, gentle, overlooked for 7 months.",goal:480,raised:265,hue:28},
+{id:2,fee:250,name:"Bobby",species:"dog",age:14,size:3,health:1,photos:5,desc:180,days:96,neutered:1,vaccinated:1,occ:88,shelter:"SPCA Selangor",story:"Big friendly mongrel; size scares adopters away.",goal:620,raised:410,hue:205},
+{id:3,fee:200,name:"Kopi",species:"cat",age:5,size:1,health:0,photos:8,desc:240,days:12,neutered:0,vaccinated:1,occ:70,shelter:"PAWS Shelter KL",story:"Kitten, photogenic, likely adopted soon.",goal:300,raised:190,hue:45},
+{id:4,fee:100,name:"Lucky",species:"dog",age:72,size:2,health:3,photos:3,desc:90,days:301,neutered:1,vaccinated:0,occ:95,shelter:"Furry Friends Farm",story:"Old dog with a heart condition; needs medication.",goal:900,raised:355,hue:150},
+{id:5,fee:150,name:"Siti",species:"cat",age:24,size:1,health:1,photos:4,desc:120,days:158,neutered:0,vaccinated:1,occ:84,shelter:"SPCA Selangor",story:"Shy black cat — black cats wait longest.",goal:420,raised:150,hue:265},
+{id:6,fee:280,name:"Rocky",species:"dog",age:30,size:3,health:0,photos:6,desc:200,days:64,neutered:1,vaccinated:1,occ:78,shelter:"Furry Friends Farm",story:"Energetic young dog, needs an active home.",goal:540,raised:330,hue:12},
+{id:7,fee:120,name:"Mei",species:"cat",age:96,size:1,health:2,photos:2,desc:70,days:402,neutered:1,vaccinated:1,occ:90,shelter:"PAWS Shelter KL",story:"8-year-old lap cat. 402 days and counting.",goal:520,raised:205,hue:330},
+{id:8,fee:220,name:"Toto",species:"dog",age:8,size:2,health:1,photos:7,desc:160,days:33,neutered:0,vaccinated:1,occ:66,shelter:"SPCA Selangor",story:"Puppy with a healed leg injury.",goal:460,raised:275,hue:95}];
+const LADDER=[["Food for 30 days",0.25],["Vaccination",0.45],["Neutering",0.70],["Medical reserve",1.0]];
+const rungAmt=(a,i)=>Math.round(a.goal*LADDER[i][1]);
+let sel=ANIMALS[0],gift=20,couponOn=true,couponUsed=false;
+let session={gifts:0,match:0,coupons:0,count:0};
+let leaders=[["Aisha K.",184],["Daniel T.",152],["Priya S.",131],["You",0]];
+const $=id=>document.getElementById(id),RM=n=>"RM "+Math.round(n).toLocaleString();
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3400)}
+function face(a,px){const c=`hsl(${a.hue},55%,72%)`,d=`hsl(${a.hue},45%,42%)`;
+const ears=a.species==="cat"?`<path d="M28 38 L36 14 L50 30 Z" fill="${d}"/><path d="M92 38 L84 14 L70 30 Z" fill="${d}"/>`
+:`<ellipse cx="24" cy="52" rx="11" ry="24" fill="${d}"/><ellipse cx="96" cy="52" rx="11" ry="24" fill="${d}"/>`;
+return `<svg width="${px}" height="${px}" viewBox="0 0 120 120">${ears}<circle cx="60" cy="62" r="40" fill="${c}"/>
+<circle cx="46" cy="56" r="5" fill="#23201B"/><circle cx="74" cy="56" r="5" fill="#23201B"/>
+<ellipse cx="60" cy="72" rx="7" ry="5" fill="${d}"/><path d="M48 84 Q60 92 72 84" stroke="#23201B" stroke-width="3" fill="none" stroke-linecap="round"/>
+<circle cx="36" cy="70" r="6" fill="hsl(${a.hue},80%,82%)"/><circle cx="84" cy="70" r="6" fill="hsl(${a.hue},80%,82%)"/></svg>`}
+function score(a){const x={species_dog:(a.species==="dog"||a.species===1)?1:0,age_months:a.age,
+size_ord:a.size-1,health_flags:a.health,photo_count:a.photos,description_len:a.desc,
+days_listed:Math.min(a.days,60),neutered:a.neutered,vaccinated:a.vaccinated,
+shelter_occupancy:a.occ/100,adoption_fee_rm:a.fee??180};
+let z=MODEL.intercept;const parts=[];
+for(const f of MODEL.features){const v=x[f.key]??f.mean;const c=f.coef*(v-f.mean)/f.std;z+=c;parts.push([f.label,c])}
+const p=1/(1+Math.exp(-z));parts.sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]));
+return{p,top:parts.slice(0,3)}}
+function tier(p){return p>=MODEL.tierUrgent?["URGENT","t-urgent"]:p>=MODEL.tierHigh?["HIGH","t-high"]:["STANDARD","t-standard"]}
+function renderAnimals(){$("animals").innerHTML=[...ANIMALS].sort((a,b)=>score(b).p-score(a).p).map(a=>{
+const s=score(a),[tl,tc]=tier(s.p);
+return `<button class="animal ${a.id===sel.id?'sel':''}" data-id="${a.id}">
+<div class="face" style="background:hsl(${a.hue},60%,90%)">${face(a,84)}</div>
+<b>${a.name}</b> <span class="meta">· ${a.species} · ${a.days}d waiting</span>
+<div class="meta">${a.shelter}</div><span class="tier ${tc}">${tl} · ${(s.p*100).toFixed(0)}% long-stay risk</span></button>`}).join("");
+document.querySelectorAll(".animal").forEach(el=>el.onclick=()=>{sel=ANIMALS.find(a=>a.id==el.dataset.id);renderAnimals();renderDetail();renderPoster()})}
+function ladderHTML(a){return LADDER.map(([n],i)=>{const acc=rungAmt(a,i);const done=a.raised>=acc;
+return `<div class="rung ${done?'done':''}"><span class="dot">${done?'✓':'·'}</span><span class="rname">${n}</span><span class="amt">${RM(acc)}</span></div>`}).join("")}
+function renderDetail(){const a=sel,s=score(a),[tl,tc]=tier(s.p);
+const match=gift,coupon=(couponOn&&!couponUsed)?5:0,total=gift+match+coupon;
+$("detail").innerHTML=`
+<div class="hero"><div class="face" style="background:hsl(${a.hue},60%,90%)">${face(a,112)}</div>
+<div><h2 style="font-size:24px">${a.name}</h2><p class="sub">${a.story}</p>
+<span class="tier ${tc}">${tl} · ${(s.p*100).toFixed(0)}% long-stay risk</span>
+<p class="sub" style="margin-top:6px">Why: ${s.top.map(([l,c])=>`${l} ${c>0?'(pushes risk up)':'(pushes risk down)'}`).join(" · ")}</p></div></div>
+<div class="count"><div class="lbl"><b style="font-size:15px">Sponsor Match Window</b><br>Every gift doubled by sponsors — pool allocated by urgency rank</div>
+<b id="countdown">47:59:12</b></div>
+<div class="ladder"><b>Unlock ladder</b> <span class="sub">— ${RM(a.raised)} of ${RM(a.goal)} raised</span>
+<div class="bar"><i style="width:${Math.min(100,a.raised/a.goal*100)}%"></i></div>${ladderHTML(a)}</div>
+<div class="chips">${[5,10,20,50].map(v=>`<button class="chip ${gift===v?'on':''}" data-v="${v}">RM ${v}</button>`).join("")}
+<input type="number" id="customAmt" min="1" placeholder="Custom RM" style="width:110px"></div>
+<div class="coupon ${couponUsed?'used':''}"><div><b>RM 5 micro-coupon</b><div class="sub">Sponsored by Kopi Corner (local café)${couponUsed?' — already used this session':''}</div></div>
+<button class="btn small black" id="couponBtn" ${couponUsed?'disabled':''}>${couponOn&&!couponUsed?'Applied ✓':'Apply'}</button></div>
+<div class="calc">Your gift <b style="float:right">${RM(gift)}</b><br>Sponsor match ×2 <b style="float:right">+ ${RM(match)}</b><br>Merchant coupon <b style="float:right">+ ${RM(coupon)}</b>
+<div class="tot">${a.shelter} receives <span style="float:right">${RM(total)}</span></div></div>
+<button class="btn" id="donateBtn">Give ${RM(gift)} → ${a.name} gets ${RM(total)}</button>
+<p class="note">Demo only — no real payment is taken. Anti-abuse: match releases only after gateway confirmation; one coupon per verified account per day; shelters verified before listing.</p>`;
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{gift=+c.dataset.v;renderDetail()});
+$("customAmt").onchange=e=>{const v=Math.max(1,+e.target.value||1);gift=v;renderDetail()};
+$("couponBtn").onclick=()=>{couponOn=!couponOn;renderDetail()};
+$("donateBtn").onclick=donate}
+function donate(){const a=sel,coupon=(couponOn&&!couponUsed)?5:0,total=gift*2+coupon;
+const before=a.raised;a.raised+=total;if(coupon)couponUsed=true;
+session.gifts+=gift;session.match+=gift;session.coupons+=coupon;session.count++;
+leaders.find(l=>l[0]==="You")[1]+=total;leaders.sort((x,y)=>y[1]-x[1]);
+const unlocked=LADDER.reduce((acc,[n],i)=>{const cum=rungAmt(a,i);
+return before<cum&&a.raised>=cum?n:acc},null);
+$("shelterTotal").textContent=RM(session.gifts+session.match+session.coupons);
+$("shelterSub").textContent=`${session.count} gifts · ${RM(session.match)} sponsor match · ${RM(session.coupons)} merchant coupons`;
+renderAnimals();renderDetail();renderLeaders();renderPoster();
+toast(unlocked?`🎉 ${a.name} unlocked: ${unlocked}! ${a.shelter} received ${RM(total)}.`:`${a.shelter} received ${RM(total)} for ${a.name}. Thank you!`)}
+function renderLeaders(){$("leaderboard").innerHTML=leaders.map(([n,v],i)=>
+`<li><span>${["🥇","🥈","🥉","4."][i]||(i+1)+"."} ${n}</span><b>${RM(v)}</b></li>`).join("")}
+/* countdown */
+let secs=47*3600+59*60+12;setInterval(()=>{secs=Math.max(0,secs-1);const el=$("countdown");
+if(el)el.textContent=[secs/3600,secs/60%60,secs%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":")},1000);
+/* tabs */
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
+document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+t.dataset.tab))});
+/* poster */
+function posterAnimal(){return ANIMALS.find(a=>a.id==$("posterPick").value)||sel}
+function renderPoster(){const a=posterAnimal(),hook=$("posterHook").value,s=score(a);
+const hooks={match:[`Your RM10 becomes RM20 tonight`,`Sponsor match window open for ${a.name} — every gift doubled until the pool runs out.`,"RM10 → RM20"],
+ladder:[`RM${Math.max(10,Math.ceil((rungAmt(a,1)-a.raised)/10)*10)} unlocks the vaccine`,`${a.name} has food covered. Next rung on the ladder: vaccination.`,"Next unlock: vaccine"],
+wait:[`Waiting ${a.days} days for one person`,`${a.story} UrgencyRank puts ${a.name} at ${(s.p*100).toFixed(0)}% long-stay risk.`,`${a.days} days waiting`]};
+const[h,sub,amt]=hooks[hook];
+$("poster").style.background=`linear-gradient(160deg,hsl(${a.hue},55%,32%),hsl(${a.hue},65%,55%))`;
+$("poster").innerHTML=`<div class="pface">${face(a,230)}</div>
+<div class="ptext"><div style="font-weight:900;letter-spacing:1px;font-size:12px">MATCHPAW · ${a.shelter.toUpperCase()}</div>
+<h3>${h}</h3><p>${sub}</p><span class="pamt">${amt}</span></div>`;
+$("posterPickLbl").textContent=`· model pick: ${[...ANIMALS].sort((x,y)=>score(y).p-score(x).p)[0].name}`}
+$("posterPick").innerHTML=ANIMALS.map(a=>`<option value="${a.id}">${a.name} (${a.species}, ${a.days}d)</option>`).join("");
+$("posterPick").onchange=renderPoster;$("posterHook").onchange=renderPoster;
+$("sharePoster").onclick=()=>{const a=posterAnimal();
+const txt=`${a.name} has waited ${a.days} days at ${a.shelter}. Tonight every gift is doubled by sponsors — RM10 becomes RM20. #MatchPaw`;
+$("shareOut").textContent=txt;if(navigator.clipboard)navigator.clipboard.writeText(txt);
+leaders.find(l=>l[0]==="You")[1]+=5;leaders.sort((x,y)=>y[1]-x[1]);renderLeaders();
+toast("Share text copied — poster shares earn leaderboard points.")};
+$("dlPoster").onclick=()=>{const a=posterAnimal(),cv=document.createElement("canvas");
+cv.width=576;cv.height=1024;const x=cv.getContext("2d");
+const g=x.createLinearGradient(0,0,400,1024);g.addColorStop(0,`hsl(${a.hue},55%,32%)`);g.addColorStop(1,`hsl(${a.hue},65%,55%)`);
+x.fillStyle=g;x.fillRect(0,0,576,1024);x.fillStyle="#fff";x.textAlign="center";
+x.font="900 64px Arial";x.fillText(a.name,288,300);x.font="28px Arial";
+x.fillText(`${a.days} days waiting · ${a.shelter}`,288,355);
+x.font="900 40px Arial";wrap(x,$("poster").querySelector("h3").textContent,288,760,480,48);
+x.font="26px Arial";x.fillText("Every gift doubled tonight — MatchPaw",288,950);
+const l=document.createElement("a");l.download=`matchpaw-${a.name.toLowerCase()}-poster.png`;
+l.href=cv.toDataURL("image/png");l.click();toast("Poster PNG downloaded (576×1024).")};
+function wrap(x,text,cx,y,mw,lh){const words=text.split(" ");let line="",yy=y;
+for(const w of words){if(x.measureText(line+" "+w).width>mw){x.fillText(line,cx,yy);line=w;yy+=lh}else line=line?line+" "+w:w}
+x.fillText(line,cx,yy)}
+/* model tab */
+const MCTLS=[["age","Age (months)",1,120,38],["days","Days listed (training caps at 60)",0,60,45],
+["health","Health flags (0–3)",0,3,2],["photos","Photos on listing",0,10,2],
+["desc","Description length (chars)",0,400,60],["occ","Shelter occupancy %",40,100,92],
+["size","Size (1 small – 3 large)",1,3,1],["fee","Adoption fee (RM)",0,400,180]];
+let mState={species:0,neutered:0,vaccinated:1};
+$("modelCtls").innerHTML=MCTLS.map(([k,l,mn,mx,v])=>
+`<div class="ctl"><label>${l} <span id="mv-${k}">${v}</span></label>
+<input type="range" id="m-${k}" min="${mn}" max="${mx}" value="${v}"></div>`).join("")+
+`<div class="flex"><label>Species <select id="m-species"><option value="0">cat</option><option value="1">dog</option></select></label>
+<label>Neutered <select id="m-neutered"><option value="0">no</option><option value="1">yes</option></select></label>
+<label>Vaccinated <select id="m-vaccinated"><option value="1">yes</option><option value="0">no</option></select></label></div>`;
+function runModel(){const a={...mState};MCTLS.forEach(([k])=>{a[k]=+$("m-"+k).value;$("mv-"+k).textContent=a[k]});
+mState.species=+$("m-species").value;mState.neutered=+$("m-neutered").value;mState.vaccinated=+$("m-vaccinated").value;
+Object.assign(a,mState);const s=score(a),[tl,tc]=tier(s.p);
+$("mScore").textContent=(s.p*100).toFixed(0)+"%";
+$("mTier").innerHTML=`<span class="tier ${tc}">${tl} — ${tl==="URGENT"?"gets match pool first":tl==="HIGH"?"match pool if budget remains":"standard listing, no match priority"}</span>`;
+$("mWhy").innerHTML="<b>Top drivers:</b> "+s.top.map(([l,c])=>`${l} (${c>0?"+":""}${c.toFixed(2)})`).join(" · ")}
+document.querySelectorAll("#modelCtls input,#modelCtls select").forEach(el=>el.oninput=runModel);
+$("modelTable").innerHTML=`<table><tr><th>Model</th><th>AUC</th><th>PR-AUC</th><th>Brier</th></tr>
+${MODEL.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</table>`;
+$("modelNote").textContent=MODEL.note;
+/* cost tab */
+function runCost(){const mau=+$("cMau").value,conv=+$("cConv").value/100,giftAvg=+$("cGift").value,up=+$("cUp").value/100;
+$("cMauV").textContent=mau.toLocaleString();$("cConvV").textContent=(conv*100)+"%";
+$("cGiftV").textContent="RM "+giftAvg;$("cUpV").textContent=(up*100)+"%";
+const donors=mau*conv,gifts=donors*giftAvg*(1+up),match=gifts*0.5,coupons=donors*3,fees=(gifts+match+coupons)*0.03;
+const runRM=141+5*(mau/1000),runUSD=runRM/4.7;
+const per1k=runRM/(mau/1000),raisedPer1k=(gifts+match+coupons-fees)/(mau/1000);
+$("costKpis").innerHTML=`
+<div class="kpi"><div class="n">RM ${per1k.toFixed(2)}</div><div class="l">run cost / 1,000 MAU / month (≈ $${(per1k/4.7).toFixed(2)})</div></div>
+<div class="kpi"><div class="n">${RM(raisedPer1k)}</div><div class="l">net raised / 1,000 MAU / month under these assumptions</div></div>
+<div class="kpi"><div class="n">${(raisedPer1k/Math.max(per1k,.01)).toFixed(0)}×</div><div class="l">net raised ÷ run cost</div></div>
+<div class="kpi"><div class="n">${RM(gifts+match+coupons-fees)}</div><div class="l">monthly net to shelters at ${mau.toLocaleString()} MAU</div></div>`;
+$("costTable").innerHTML=`<table><tr><th>Line</th><th>Monthly</th><th>Note</th></tr>
+<tr><td>Fixed: static hosting + CDN cache + small API/DB + monitoring</td><td>RM 141/mo</td><td>Demo is one static file; nightly batch scoring, cached pages, inference on-device</td></tr>
+<tr><td>Variable: bandwidth / requests</td><td>RM 5 / 1k MAU</td><td>Cache-first; model cost stays RM0 (browser)</td></tr>
+<tr><td><b>Total run cost</b></td><td><b>${RM(runRM)} ≈ $${runUSD.toFixed(0)}/mo</b></td><td>Excl. payment fees (${RM(fees)} at assumed 3% of gross) and staff time</td></tr></table>`}
+["cMau","cConv","cGift","cUp"].forEach(id=>$(id).oninput=runCost);
+renderAnimals();renderDetail();renderLeaders();renderPoster();runModel();runCost();
+</script></body></html>
