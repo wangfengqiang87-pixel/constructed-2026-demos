@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>纸飞机关键词搜索</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#F3EFE6;color:#1c1a17;padding:16px 14px 40px;max-width:640px;margin:0 auto}
+  h1{font-size:22px;margin:6px 2px 14px}
+  .bar{display:flex;gap:8px}
+  input{flex:1;font-size:17px;padding:14px 16px;border:1px solid #e2d9c8;border-radius:16px;background:#fff;outline:none;min-width:0}
+  button.go{background:#2563eb;color:#fff;border:0;border-radius:16px;padding:0 22px;font-size:17px;font-weight:600}
+  .tabs{display:flex;gap:8px;margin:14px 0 10px}
+  .tab{flex:1;padding:11px 0;text-align:center;border-radius:999px;background:#fff;border:1px solid #e2d9c8;font-size:15px}
+  .tab.on{background:#1c1a17;color:#fff;border-color:#1c1a17}
+  .quick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+  .quick span{background:#fff;border:1px solid #e2d9c8;border-radius:999px;padding:7px 14px;font-size:14px}
+  .card{display:block;background:#fff;border-radius:18px;padding:14px 16px;margin:10px 0;text-decoration:none;color:inherit;box-shadow:0 1px 3px rgba(60,50,30,.06)}
+  .card b{font-size:16px;display:block;margin-bottom:4px;word-break:break-all}
+  .card small{color:#2563eb;display:block;margin-bottom:5px;word-break:break-all}
+  .card p{color:#5c564c;font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .hint{color:#8a8272;text-align:center;padding:26px 10px;font-size:15px;line-height:1.6}
+  .bots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
+  .bots a{background:#1c1a17;color:#fff;text-align:center;padding:13px 0;border-radius:14px;text-decoration:none;font-size:15px}
+  .foot{color:#8a8272;font-size:13px;text-align:center;margin-top:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>纸飞机关键词搜索</h1>
+<div class="bar">
+  <input id="q" type="search" placeholder="输入关键词，如 AI工具" enterkeyhint="search">
+  <button class="go" id="go">搜索</button>
+</div>
+<div class="tabs">
+  <div class="tab on" data-t="channel">频道/群组</div>
+  <div class="tab" data-t="web">网页</div>
+  <div class="tab" data-t="mini">小程序</div>
+</div>
+<div class="quick" id="quick"></div>
+<div id="out"><div class="hint">输入关键词点搜索，或点上面常用词。<br>结果点开直达频道。</div></div>
+<div class="bots">
+  <a href="https://t.me/kuai">快搜 @kuai</a>
+  <a href="https://t.me/smss">神马 @smss</a>
+  <a href="https://t.me/soso">SOSO @soso</a>
+  <a href="https://t.me/haisou">海搜 @haisou</a>
+</div>
+<div class="foot">上面四个是现成搜群机器人，搜不到时交叉搜。<br>结果里广告多，别在陌生群里充值、转账、输验证码。</div>
+<script>
+var tab="channel", q=document.getElementById("q"), out=document.getElementById("out");
+["AI工具","港股","纳指","免费资源","经济学人","香港银行"].forEach(function(w){
+  var s=document.createElement("span"); s.textContent=w;
+  s.onclick=function(){q.value=w;search();};
+  document.getElementById("quick").appendChild(s);
+});
+document.querySelectorAll(".tab").forEach(function(el){
+  el.onclick=function(){
+    document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("on");});
+    el.classList.add("on"); tab=el.dataset.t;
+    if(q.value.trim()) search();
+  };
+});
+document.getElementById("go").onclick=search;
+q.addEventListener("keydown",function(e){if(e.key==="Enter")search();});
+
+function api(query){
+  return fetch("https://api.keenable.ai/v1/search/public",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","X-Keenable-Title":"telegram-search-page"},
+    body:JSON.stringify({query:query,max_results:12})
+  }).then(function(r){return r.json();}).then(function(d){return d.results||[];});
+}
+function esc(s){return (s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function cleanTitle(t){return (t||"").replace(/^Telegram:\s*(View|Contact)\s*/i,"").trim();}
+function render(items,empty){
+  if(!items.length){out.innerHTML='<div class="hint">'+empty+'</div>';return;}
+  out.innerHTML=items.map(function(it){
+    return '<a class="card" href="'+esc(it.url)+'"><b>'+esc(cleanTitle(it.title)||it.url)+'</b><small>'+esc(it.url)+'</small><p>'+esc(it.snippet||"")+'</p></a>';
+  }).join("");
+}
+function search(){
+  var kw=q.value.trim(); if(!kw) return;
+  out.innerHTML='<div class="hint">正在搜「'+esc(kw)+'」…</div>';
+  var jobs;
+  if(tab==="channel"){
+    jobs=Promise.all([api("site:t.me "+kw+" telegram channel"),api(kw+" 频道 site:t.me")]).then(function(rs){
+      var seen={},items=[];
+      rs[0].concat(rs[1]).forEach(function(it){
+        var m=(it.url||"").match(/^https?:\/\/t\.me\/(?:s\/)?([A-Za-z0-9_]{4,})\/?(?:[?#].*)?$/);
+        if(!m) return;
+        var name=m[1].toLowerCase();
+        if(seen[name]||["joinchat","addstickers","share","proxy","socks"].indexOf(name)>=0) return;
+        seen[name]=1;
+        items.push({title:it.title,url:"https://t.me/"+m[1],snippet:it.snippet});
+      });
+      items.sort(function(a,b){
+        var ka=(a.title||"").indexOf(kw)>=0?0:1, kb=(b.title||"").indexOf(kw)>=0?0:1;
+        return ka-kb;
+      });
+      return items.slice(0,12);
+    });
+  }else if(tab==="mini"){
+    jobs=Promise.all([api(kw+" telegram mini app"),api("site:findmini.app "+kw)]).then(function(rs){
+      var seen={},items=[];
+      rs[0].concat(rs[1]).forEach(function(it){
+        if(seen[it.url])return; seen[it.url]=1; items.push(it);
+      });
+      return items.slice(0,12);
+    });
+  }else{
+    jobs=api(kw);
+  }
+  jobs.then(function(items){render(items,"没搜到，换个词或点下面机器人交叉搜。");})
+      .catch(function(){out.innerHTML='<div class="hint">搜索出错，检查网络后再搜一次。</div>';});
+}
+</script>
+</body>
+</html>
